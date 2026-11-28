@@ -1,208 +1,231 @@
-# g7kbd-ui — Central Gráfica de Controle RGB para Teclados Dell G-Series no Linux
+# G7 RGB Command Center (`g7kbd-ui`)
 
-Aplicativo desktop nativo para Linux em **Qt 6 (PyQt6)** com integração visual para **KDE Plasma**, executável standalone/AppImage e empacotamento nativo para as principais distribuições (**Debian/Ubuntu**, **Fedora/RHEL/openSUSE**, **Arch/Manjaro**), construído sobre o projeto [`g7kbd`](https://github.com/ricardodeazambuja/g7kbd) para controlar visualmente todas as funcionalidades de iluminação RGB de 4 zonas dos notebooks Dell G-Series (Dell G7 7590, G5 5590 e modelos equipados com o controlador USB HID Alienware AW-ELC `187c:0550` / `187c:0551`).
+**Complete native Linux desktop GUI and CLI for Dell G-Series 4-zone RGB keyboards (`187c:0550` / `187c:0551`).**
 
-Nenhum comando de terminal é necessário para o uso diário — mantendo 100% de compatibilidade com a ferramenta de linha de comando `g7kbd` original, serviços `systemd`, regras `udev` e o atalho `Fn+F10`.
+[![License: AGPL v3+](https://img.shields.io/badge/License-AGPL%20v3%2B-blue.svg)](LICENSE)
+[![Platform: Linux](https://img.shields.io/badge/Platform-Linux%20%28Qt%206%29-1793d1.svg)](#installation)
+[![Languages: EN | PT-BR | ES](https://img.shields.io/badge/i18n-English%20%7C%20Portugu%C3%AAs%20%7C%20Espa%C3%B1ol-2ecc71.svg)](#internationalization-i18n)
 
----
+`g7kbd-ui` (**G7 RGB Command Center**) is a modern, hardware-focused Qt 6 (`PyQt6`) desktop application built on top of [`g7kbd`](https://github.com/ricardodeazambuja/g7kbd) by Ricardo de Azambuja. It brings full visual control over the Alienware AW-ELC 4-zone RGB keyboard controller found in Dell G7 and G5 laptops—without touching the terminal, running the GUI as `root`, or installing proprietary bloatware.
 
-## Principais Funcionalidades
-
-- **Dashboard de Hardware**: estado da conexão USB/HID, versão do firmware, Platform ID, contagem de zonas, animações gravadas na flash, atalhos rápidos de efeitos/brilho e orientação de diagnóstico quando desconectado.
-- **Visualizador Interativo de 4 Zonas**: representação em tempo real do teclado Dell (`Esquerda`, `Central`, `Direita` e `Numpad`), com seleção individual, multi-zona (`Ctrl+Clique`), `kb` (3 zonas principais) ou `all` (teclado completo) e prévia animada fiel aos efeitos e ao brilho.
-- **Seletor Completo de Cores**: superfície visual HSV 2D, controle de intensidade, entrada hexadecimal `#RRGGBB`, campos numéricos `R/G/B`, paleta de cores nomeadas do `g7kbd` e histórico persistente de cores recentes.
-- **Todos os Efeitos Documentados do `g7kbd`**:
-  - `Solid / Color`, `Pulse`, `Morph`, `Breathe`, `Spectrum`, `Rainbow` e `Off` — exibindo dinamicamente apenas os parâmetros suportados por cada efeito.
-- **Temporização e Velocidade**: sliders sincronizados a campos numéricos para **Período (`ms`)**, **Velocidade de Transição (`tempo`)** e valores padrão globais (`--period` / `--tempo`).
-- **Construtor de Animações Encadeadas (`+`)**: criação visual de sequências em loop por zona (adicionar, editar, reordenar e remover etapas), respeitando o limite real de **7 ações internas de hardware por zona** do controlador AW-ELC.
-- **Controle de Brilho e Atalho `Fn+F10`**: escala intuitiva de **0% a 100% de brilho** mapeada automaticamente para a semântica `g7kbd dim` (`dim 0` = brilho máximo, `dim 100` = desligado), escopo por zona e editor visual das etapas do ciclo `Fn+F10` (`g7kbd-hotkeyd`).
-- **Sistema de Presets (JSON)**: presets de fábrica inclusos + criação, edição, renomeação, exclusão, importação e exportação de presets personalizados em `~/.config/g7kbd-ui/presets.json`.
-- **Três Níveis de Persistência + 7 Slots de Energia**:
-  1. **Temporária (Volátil — `0xFFFF`)**: aplicação instantânea sem root e sem desgaste de flash.
-  2. **Systemd (`/etc/g7kbd.conf`)**: leitura, importação para o editor e gravação autenticada via **PolicyKit (`pkexec`)** para aplicar no boot e após suspensão.
-  3. **Memória Flash do Controlador (`--save` e `--slot`)**: gravação explícita protegida por confirmação de desgaste de flash, incluindo configuração individual dos 7 slots (`AC Sleep 0x5B`, `AC Charged 0x5C`, `AC Charging 0x5D`, `DC Sleep 0x5E`, `DC On 0x5F`, `DC Low 0x60` e `Post Boot 0x61`).
-- **Serviços Linux, Diagnóstico e Console Raw**: monitoramento e controle via PolicyKit de `g7kbd.service`, `g7kbd-resume.service` e `g7kbd-hotkey.service`, seleção manual de `/dev/hidrawN`, comando `reset`, modos `-v` / `--dry-run` / `--dev-mock`, envio seguro de pacotes hexadecimais `raw` (com bloqueio contra `0xFF` Erase Flash) e console completo de logs.
+![G7 RGB Command Center — Dashboard & Live 4-Zone Preview](docs/screenshots/dashboard.png)
 
 ---
 
-## Meu notebook é compatível?
+## Highlights
 
-Execute no terminal:
-
-```bash
-lsusb | grep 187c
-```
-
-Se aparecer `187c:0550` (ou `187c:0551`) `Alienware Corporation LED controller`, seu notebook possui o controlador RGB de 4 zonas suportado. Modelos com iluminação simples de cor única não utilizam esse controlador USB.
+- **Interactive 4-Zone Keyboard Visualizer** — Real-time 25 FPS animated preview of **Left**, **Middle**, **Right**, and **Numpad** zones with instant group targeting (`Full (all)`, `Main (kb)`, `Numpad`, individual zones, or `Ctrl+Click` multi-zone selection).
+- **All 7 Hardware RGB Effects** — Visual studio for **Solid Color**, **Pulse**, **Morph** (dual-color transition), **Breathe**, **Spectrum**, **Rainbow Wave**, and **Off**, dynamically showing only the color pickers and timing controls relevant to each effect.
+- **Full Color Studio** — 2D HSV spectrum canvas, intensity slider, `#RRGGBB` hex input, numeric R/G/B spinboxes, `g7kbd` built-in palette swatches, and persistent recent color history.
+- **Chained Animation Builder (`+` Syntax)** — Build looping multi-step lighting sequences per zone with reordering, step editing, and an exact **7-action hardware capacity meter** matching the AW-ELC firmware limit.
+- **Intuitive Brightness & `Fn+F10` Cycle Editor** — Smooth `0–100%` brightness slider (automatically mapped to inverted `g7kbd dim 100..0` values), per-zone dimming, and visual customization of the `Fn+F10` hardware hotkey cycle.
+- **Presets Library** — 6 curated built-in profiles (*Dell G-Series Ice Blue*, *Rainbow Wave*, *Tactical Focus*, *Cyberpunk Neon*, *Solar Flare*, *Stealth Red*) plus custom user presets with 4-zone RGB mini-previews and JSON import/export.
+- **4 Persistence Tiers & Power-State Flash Slots** — Choose between **Volatile (`0xFFFF`)** zero-wear testing, **systemd (`/etc/g7kbd.conf`)** boot/resume persistence (recommended), **Controller Flash (`--save`)**, or autonomous per-state programming across all **7 hardware power slots (`0x5B`–`0x61`)** guarded by explicit flash-wear confirmation dialogs.
+- **Rootless Architecture + PolicyKit Integration** — Daily RGB and brightness operations run as your normal desktop user via `udev` (`uaccess` / `plugdev`); administrative actions (`systemd` units, `/etc/g7kbd.conf`, `Fn+F10` daemon config) authenticate cleanly via `pkexec`.
+- **Diagnostics & Safe Raw HID Console** — Live hardware telemetry, manual `/dev/hidrawN` selector, `--verbose` / `--dry-run` / `--dev-mock` modes, controller `reset`, application log exporter, and a `g7kbd raw` hexadecimal console that blocks destructive `0xFF` (*Erase Flash*) packets.
+- **Built-in Internationalization (i18n)** — Native **English**, **Brazilian Portuguese (`pt_BR`)**, and **Spanish (`es`)** support with automatic OS locale detection and instant live switching in the sidebar.
 
 ---
 
-## Instalação e Executáveis Multi-Distro
+## Screenshots
 
-O `g7kbd-ui` pode ser usado tanto como **executável portátil autocontido** (sem instalar Python ou PyQt6 no sistema) quanto como **pacote nativo** nas principais distribuições Linux:
+### Per-Zone Effects & Dual-Color Morph Studio
+Configure individual or grouped zones with dual 2D HSV pickers, period (`ms`), speed (`tempo`), and live CLI command preview:
 
-### 1. Executável Standalone ou AppImage (Qualquer Distro Linux)
+![Zones & Effects Studio](docs/screenshots/lighting-effects.png)
 
-Roda diretamente em qualquer distribuição Linux moderna (`x86_64`) com Python, PyQt6 e `g7kbd` já embutidos no binário:
+### Chained Multi-Step Animation Builder
+Combine multiple effects into a seamless hardware loop per zone while tracking the 7-action AW-ELC controller budget in real time:
+
+![Chained Animation Builder](docs/screenshots/chained-animations.png)
+
+### Presets Library with 4-Zone Mini-Previews
+Apply built-in profiles in one click, save your current setup, or share presets as portable `.json` files:
+
+![Presets Library](docs/screenshots/presets-library.png)
+
+### Persistence Tiers & Autonomous Power-State Slots
+Persist lighting safely via `systemd` (`/etc/g7kbd.conf`) with zero flash wear, or program autonomous hardware slots (`AC Charged`, `AC Sleep`, `DC Low`, `Post Boot`, etc.):
+
+![Persistence & Power-State Flash Slots](docs/screenshots/persistence-and-slots.png)
+
+---
+
+## Compatible Hardware
+
+Designed for Dell G-Series laptops equipped with the 4-zone RGB **Alienware AW-ELC** USB HID controller (AlienFX API v5, 33-byte HID reports):
+
+- `187c:0550` — Dell G7 7590 / 7790 and Dell G5 5590 / 5500 series (4-zone RGB models)
+- `187c:0551` — Related Dell G-Series AW-ELC 4-zone RGB variant
+
+Verify your controller in a terminal:
 
 ```bash
-# Gerar o executável ELF único e o AppImage portátil:
-./scripts/build-binary.sh
-./scripts/build-appimage.sh
-
-# Executar diretamente (sem precisar instalar PyQt6 no sistema):
-./dist/g7kbd-ui-linux-x86_64
-# ou via AppImage:
-./dist/G7_RGB_Command_Center-1.0.0-x86_64.AppImage
+lsusb | grep -i 187c
 ```
 
-> **Nota sobre permissões USB**: para controlar o teclado sem `root` em um sistema onde o `g7kbd` ainda não foi instalado, instale o pacote da sua distro ou o **Tarball Universal** abaixo para configurar a regra `udev` (`187c:0550`/`187c:0551`).
+> **No hardware handy?** Launch `./g7kbd-ui --dev-mock` on any Linux machine to explore the entire UI, live 4-zone visualizer, and real `g7kbd --dry-run` 33-byte packet generation without physical hardware connected.
 
-### 2. Tarball Universal Multi-Distro (`.tar.gz` — Gentoo, Void, Slackware, Solus, etc.)
+---
 
-Inclui o executável standalone compilado + `g7kbd` + regras `udev`/`hwdb` + serviços `systemd` + PolicyKit, sem depender de pacotes Python/Qt da distribuição:
+## Installation
+
+All native packages and installers include **both** the `g7kbd-ui` desktop application and the full `g7kbd` CLI + `Fn+F10` hotkey daemon (`g7kbd-hotkeyd`), `udev` rules for rootless access, `systemd` boot/resume units, and PolicyKit policy files.
+
+> **Upgrading from CLI-only `g7kbd`?** If you previously installed upstream `g7kbd` via `sudo ./install.sh` into `/usr/local/bin`, you can keep your `/etc/g7kbd.conf` settings and either remove the old `/usr/local` binaries (`sudo ./uninstall.sh` without `--purge`) before installing a distro package, or install directly over `/usr/local` using the universal installer.
+
+### Option 1: Portable AppImage (Any Linux Distro — Zero Dependencies)
+
+Runs out of the box on Ubuntu, Fedora, Debian, Arch, Linux Mint, openSUSE, Pop!_OS, etc., with Python and Qt 6 bundled inside:
 
 ```bash
-./scripts/build-tarball.sh
-tar -xzf dist/g7kbd-ui-1.0.0-linux-x86_64.tar.gz
-sudo ./g7kbd-ui-1.0.0-linux-x86_64/install.sh
+chmod +x G7_RGB_Command_Center-1.0.0-x86_64.AppImage
+./G7_RGB_Command_Center-1.0.0-x86_64.AppImage
 ```
 
-### 3. Debian 13 (Trixie), Ubuntu, Linux Mint, Pop!_OS (`.deb`)
+*(Note: for rootless `/dev/hidraw` access on a fresh machine, install the udev rule `60-dellg7-keyboard-lights.rules` into `/etc/udev/rules.d/` and reload `udevadm` once.)*
+
+### Option 2: Universal Multi-Distro Bundle (`.tar.gz` — Prebuilt Binary + System Rules)
+
+Installs the self-contained binary alongside `udev`, `systemd`, `Fn+F10`, and PolicyKit integration on **any** Linux distribution without requiring system `python3-pyqt6`:
+
+```bash
+tar -xzf g7kbd-ui-1.0.0-linux-x86_64.tar.gz
+cd g7kbd-ui-1.0.0-linux-x86_64
+sudo ./install.sh
+```
+
+### Option 3: Debian 13 (Trixie), Ubuntu, Linux Mint, Pop!_OS (`.deb`)
 
 ```bash
 ./scripts/build-deb.sh
 sudo apt install ./dist/g7kbd-ui_1.0.0-1_all.deb
 ```
 
-### 4. Fedora, RHEL, Rocky, AlmaLinux e openSUSE (`.rpm`)
+### Option 4: Fedora, RHEL, Rocky, AlmaLinux, openSUSE (`.rpm`)
 
 ```bash
-# Requer rpm-build (Fedora: sudo dnf install rpm-build | Debian: sudo apt install rpm)
 ./scripts/build-rpm.sh
-
-# Fedora / RHEL / Rocky / AlmaLinux:
+# Fedora / RHEL:
 sudo dnf install ./dist/g7kbd-ui-1.0.0-1*.noarch.rpm
-
-# openSUSE Tumbleweed / Leap:
+# openSUSE:
 sudo zypper install ./dist/g7kbd-ui-1.0.0-1*.noarch.rpm
 ```
 
-### 5. Arch Linux, Manjaro, EndeavourOS, CachyOS (`PKGBUILD` / Pacman)
+### Option 5: Arch Linux, Manjaro, EndeavourOS (`Pacman`)
 
 ```bash
 ./scripts/build-arch.sh
 sudo pacman -U ./dist/g7kbd-ui-1.0.0-1-any.pkg.tar.*
 ```
 
-### 6. Gerar Todos os Pacotes e Executáveis de Uma Vez
+### Option 6: Run or Install Directly from Source
+
+Install `PyQt6` from your distribution repositories (or a Python virtual environment):
+
+```bash
+# Debian / Ubuntu:
+sudo apt install python3-pyqt6 python3-pyqt6.qtsvg pkexec
+
+# Run directly from the repository:
+./g7kbd-ui
+
+# Or install system-wide into /usr/local (CLI + udev + systemd):
+sudo ./install.sh
+```
+
+---
+
+## Internationalization (i18n)
+
+`g7kbd-ui` supports **English (`en`)**, **Brazilian Portuguese (`pt_BR`)**, and **Spanish (`es`)**:
+
+1. **Automatic Detection** — Detects your desktop locale (`LC_ALL`, `LC_MESSAGES`, `LANGUAGE`, `LANG`) automatically on first launch, falling back to English.
+2. **In-App Live Switcher** — Change the **Language** selector at the bottom of the left sidebar to switch the entire interface immediately; your choice is saved in `~/.config/g7kbd-ui/settings.json`.
+3. **CLI & Environment Overrides** — Override the language for a single session without altering saved preferences:
+
+```bash
+g7kbd-ui --lang en
+g7kbd-ui --lang pt_BR
+g7kbd-ui --lang es
+
+# Or via environment variable:
+G7KBD_UI_LANG=es g7kbd-ui
+```
+
+---
+
+## Command-Line Usage
+
+### Desktop GUI (`g7kbd-ui`)
+
+```bash
+g7kbd-ui                        # Launch GUI (auto-detects AW-ELC controller & OS locale)
+g7kbd-ui --lang en              # Launch GUI in English (choices: auto, en, pt_BR, es)
+g7kbd-ui -d /dev/hidraw4        # Target a specific hidraw node
+g7kbd-ui -v                     # Enable verbose 33-byte HID packet logging
+g7kbd-ui --dry-run              # Build and inspect packets without writing to USB
+g7kbd-ui --dev-mock             # Full hardware simulation mode for UI testing & demos
+```
+
+### Underlying CLI (`g7kbd`)
+
+Every CLI capability from upstream `g7kbd` remains available directly in your terminal:
+
+```bash
+g7kbd status
+g7kbd set rainbow
+g7kbd set kb=white numpad=pulse:red:1200:200
+g7kbd set left=color:ff6600+morph:ff6600:ff0055:1400:220
+g7kbd dim 0                     # 100% brightness (0 = full, 100 = off)
+g7kbd dim 50 -z kb              # 50% brightness on main keyboard zones only
+g7kbd set --save solid:00bfff   # Write default profile to controller flash
+g7kbd set --slot 0x60 pulse:red # Program low-battery (DC Low) flash slot
+g7kbd reset                     # Reset AW-ELC controller volatile state
+```
+
+---
+
+## Building All Release Artifacts & Running Tests
+
+Build all 6 distribution targets (`standalone ELF`, `.AppImage`, `.tar.gz`, `.deb`, `.pkg.tar.xz`, `.rpm`) plus `dist/SHA256SUMS` in one command:
 
 ```bash
 ./scripts/build-all.sh
 ```
 
-*(O repositório também inclui pipeline GitHub Actions em [`.github/workflows/build-packages.yml`](.github/workflows/build-packages.yml) que compila automaticamente o binário standalone, AppImage, `.tar.gz`, `.deb`, `.rpm` em container Fedora e `.pkg.tar.zst` em container Arch Linux.)*
-
-### 7. Instalação Direta a Partir do Código-Fonte (`install.sh`)
-
-```bash
-# Debian/Ubuntu: sudo apt install python3 python3-pyqt6 python3-pyqt6.qtsvg pkexec
-# Fedora:        sudo dnf install python3 python3-pyqt6 polkit
-# Arch Linux:    sudo pacman -S python python-pyqt6 qt6-svg polkit
-sudo ./install.sh
-```
-
-- Para instalar apenas a CLI sem a interface gráfica: `sudo ./install.sh --cli-only`
-- Para desinstalar tudo (preservando `/etc/g7kbd.conf`): `sudo ./uninstall.sh`
-
----
-
-## Como Executar
-
-Após instalar, abra **G7 RGB Command Center** pelo lançador de aplicativos do KDE Plasma ou execute:
-
-```bash
-g7kbd-ui
-```
-
-### Executar diretamente do repositório (sem instalar)
-
-```bash
-./g7kbd-ui
-```
-
-### Modo de Desenvolvimento / Simulação (sem hardware físico conectado)
-
-Para testar e explorar toda a interface gráfica em qualquer computador sem o controlador físico conectado (valida e gera os pacotes HID reais usando `g7kbd --dry-run -v`, sinalizando claramente o estado simulado):
-
-```bash
-./g7kbd-ui --dev-mock
-```
-
-Outras flags suportadas pela interface:
-
-```bash
-./g7kbd-ui -v                    # inicia com modo verbose ativo
-./g7kbd-ui --dry-run             # inicia em modo dry-run
-./g7kbd-ui -d /dev/hidraw4       # seleciona manualmente o nó hidraw
-```
-
----
-
-## Uso Rápido via CLI (`g7kbd` preservado integralmente)
-
-Todas as funcionalidades originais de linha de comando permanecem disponíveis:
-
-```bash
-g7kbd red                        # teclado inteiro vermelho
-g7kbd ff6600                     # teclado inteiro laranja
-g7kbd red green blue white       # uma cor por zona: left, middle, right, numpad
-g7kbd numpad=pulse:red kb=white  # numpad pulsando vermelho e teclado branco
-g7kbd rainbow                    # onda arco-íris
-g7kbd dim 50                     # brilho em 50% (0 = máximo, 100 = desligado)
-g7kbd off                        # apaga tudo
-g7kbd status                     # firmware, platform id e contagem de zonas
-```
-
----
-
-## Testes Automatizados
-
-O projeto inclui suíte de testes cobrindo geração de argumentos CLI, equivalência com `g7kbd.py`, seleção de zonas, encadeamento e limite de 7 ações, presets JSON, classificação de erros, segurança do helper PolicyKit e testes PyQt6 em modo offscreen:
+Run the automated test suite (CLI compatibility, zone chaining limits, PolicyKit helper security, `.deb`/`.pkg.tar.xz` verification, i18n AST catalog parity, and offscreen `PyQt6` UI smoke tests):
 
 ```bash
 QT_QPA_PLATFORM=offscreen pytest -v
 ```
 
----
+Regenerate documentation screenshots headlessly:
 
-## Limitações Conhecidas do Hardware (AW-ELC)
-
-- **Estado somente-escrita no controlador**: o protocolo AW-ELC ("AlienFX API v5") não oferece comando para ler de volta a cor ou o nível de brilho atualmente em exibição. A interface rastreia o estado aplicado na sessão atual e lê a configuração persistente de `/etc/g7kbd.conf`.
-- **Limite de ~7 ações por zona**: animações compostas (`Spectrum` e `Rainbow` já utilizam 7 ações `morph` internas; `Morph` e `Breathe` utilizam 2 ações; `Solid`, `Pulse` e `Off` utilizam 1 ação). O construtor de sequências calcula e bloqueia excessos automaticamente.
-- **Ciclos limitados da memória flash (`--save` / `--slot`)**: a gravação direta na flash interna do controlador permite iluminação na BIOS e sem serviços no SO, mas possui vida útil limitada de escritas. Prefira a persistência via `systemd` (`/etc/g7kbd.conf`) para alterações frequentes.
-- **Cadência de pacotes USB**: o controlador exige intervalos (~60 ms por pacote e ~1 s ao finalizar/salvar animações); por isso, gravações `--save` levam cerca de 6 segundos e são executadas de forma assíncrona em segundo plano.
+```bash
+python3 scripts/generate-screenshots.py
+```
 
 ---
 
-## Documentação Adicional
+## Hardware Notes & Protocol Documentation
 
-- [docs/ui-architecture.md](docs/ui-architecture.md) — Arquitetura modular do `g7kbd-ui`, segurança PolicyKit e matriz completa de funcionalidades.
-- [docs/advanced.md](docs/advanced.md) — Gramática completa da CLI `g7kbd`, chaining, slots flash, API Python e detalhes de udev/Fn+F10.
-- [docs/protocol.md](docs/protocol.md) — Referência em nível de bytes do protocolo AW-ELC ("AlienFX API v5").
-- [docs/findings.md](docs/findings.md) — Notas originais de engenharia reversa em hardware Dell G7 7590.
+- **Write-only active state**: The AW-ELC controller does not expose a read command for currently active zone colors or dimming percentage; `g7kbd-ui` displays live `0x20` hardware telemetry (firmware, platform ID, zone count, flash animation count), tracks session state, and reads `/etc/g7kbd.conf`.
+- **Per-zone action budget**: Each zone supports up to **~7 internal hardware actions** (`color`/`pulse`/`off` = 1 action, `morph`/`breathe` = 2 actions, `spectrum`/`rainbow` = 7 actions). Both `CommandBuilder` and the UI enforce this limit before execution.
+- **Flash write endurance**: Controller flash (`--save` / `--slot`) has finite write cycles. Prefer **`systemd` persistence (`/etc/g7kbd.conf`)** for daily setups.
+
+Further technical documentation in [`docs/`](docs/):
+
+- [`docs/ui-architecture.md`](docs/ui-architecture.md) — `g7kbd-ui` layered architecture, 1:1 CLI feature matrix, PolicyKit security model, and i18n design
+- [`docs/advanced.md`](docs/advanced.md) — Advanced CLI usage, effect timing, action chaining, and power-state slots
+- [`docs/protocol.md`](docs/protocol.md) — Reverse-engineered Alienware AW-ELC (AlienFX API v5) 33-byte USB HID protocol specification
+- [`docs/findings.md`](docs/findings.md) — Hardware reverse-engineering notes and controller quirks
 
 ---
 
-## Licença e Créditos
+## Credits & License
 
-Distribuído sob a licença **[GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later)](LICENSE)**.
+- **Graphical Application, Multi-Distro Packaging & i18n (`g7kbd-ui`)**: [Vinícius Becker Bernardini](https://github.com/viniciusbeckerbernardini/g7kbd-ui)
+- **Original `g7kbd` CLI, `Fn+F10` Hotkey Daemon & AW-ELC Protocol Reverse Engineering**: [Ricardo de Azambuja (`ricardodeazambuja/g7kbd`)](https://github.com/ricardodeazambuja/g7kbd)
 
-- **Projeto original [`g7kbd`](https://github.com/ricardodeazambuja/g7kbd)**: Copyright (C) 2026 **Ricardo de Azambuja**.
-- **Interface gráfica [`g7kbd-ui`](https://github.com/viniciusbeckerbernardini/g7kbd-ui)**: Copyright (C) 2026 **Vinícius Becker Bernardini**.
-
-### Agradecimentos do projeto original
-
-- **[OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB)** (`AlienwareController`, GPL-2.0) — documentação aberta do conjunto de comandos e temporizações AW-ELC.
-- **[Dell-G-Series-Controller](https://github.com/cemkaya-mpi/Dell-G-Series-Controller)** por cemkaya-mpi — mapeamento dos slots de estado de energia em flash.
-- **[alienfx-tools](https://github.com/T-Troll/alienfx-tools)** por T-Troll — documentação da família de protocolo "APIv5" e layouts de zonas.
+Licensed under the **GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`)**. See [`LICENSE`](LICENSE) for the full text.

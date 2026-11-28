@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
 
 from g7kbd_ui.core.command_builder import CommandBuilder
 from g7kbd_ui.core.controller import AppController
+from g7kbd_ui.i18n import tr
 from g7kbd_ui.models.constants import (
     DEFAULT_PERIOD_MS,
     DEFAULT_TEMPO,
@@ -64,7 +65,7 @@ class LightingView(QWidget):
         fx_lay.setSpacing(8)
 
         fx_header = QHBoxLayout()
-        lbl_fx = QLabel("1. Escolha o Efeito RGB")
+        lbl_fx = QLabel(tr("1. Choose RGB Effect"))
         lbl_fx.setObjectName("CardTitle")
         fx_header.addWidget(lbl_fx)
         fx_header.addStretch()
@@ -81,7 +82,7 @@ class LightingView(QWidget):
         self._fx_buttons: dict[str, QPushButton] = {}
 
         for idx, (eff_key, defn) in enumerate(EFFECT_DEFINITIONS.items()):
-            btn = QPushButton(defn.label_pt)
+            btn = QPushButton(defn.label)
             btn.setObjectName("ZonePill")
             btn.setCheckable(True)
             btn.clicked.connect(lambda _c=False, k=eff_key: self._on_effect_chosen(k))
@@ -103,7 +104,7 @@ class LightingView(QWidget):
         p_lay.setContentsMargins(16, 12, 16, 12)
         p_lay.setSpacing(10)
 
-        lbl_params = QLabel("2. Parâmetros do Efeito")
+        lbl_params = QLabel(tr("2. Effect Parameters"))
         lbl_params.setObjectName("CardTitle")
         p_lay.addWidget(lbl_params)
 
@@ -111,7 +112,7 @@ class LightingView(QWidget):
         colors_row.setSpacing(12)
 
         self.picker_primary = ColorPickerWidget(
-            title="Cor Principal",
+            title=tr("Primary Color"),
             initial_hex="00BFFF",
             recent_colors=self.controller.preset_mgr.recent_colors,
         )
@@ -120,7 +121,7 @@ class LightingView(QWidget):
         colors_row.addWidget(self.picker_primary, 1)
 
         self.picker_secondary = ColorPickerWidget(
-            title="Cor Final (Morph)",
+            title=tr("End Color (Morph)"),
             initial_hex="FF00FF",
             recent_colors=self.controller.preset_mgr.recent_colors,
         )
@@ -130,12 +131,12 @@ class LightingView(QWidget):
 
         p_lay.addLayout(colors_row)
 
-        self.timing_widget = TimingControlsWidget(title="Velocidade e Temporização do Efeito")
+        self.timing_widget = TimingControlsWidget(title=tr("Effect Speed & Timing"))
         self.timing_widget.timing_changed.connect(lambda _p, _t: self._on_params_changed())
         p_lay.addWidget(self.timing_widget)
 
         self.lbl_no_params = QLabel(
-            "Este efeito não utiliza seleção manual de cores nem parâmetros de temporização."
+            tr("This effect does not require manual color selection or timing parameters.")
         )
         self.lbl_no_params.setObjectName("MutedLabel")
         p_lay.addWidget(self.lbl_no_params)
@@ -149,7 +150,7 @@ class LightingView(QWidget):
         b_lay.setSpacing(10)
 
         def_row = QHBoxLayout()
-        lbl_def = QLabel("Padrões globais da execução (--period / --tempo):")
+        lbl_def = QLabel(tr("Global invocation defaults (--period / --tempo):"))
         lbl_def.setObjectName("MutedLabel")
         def_row.addWidget(lbl_def)
 
@@ -167,14 +168,14 @@ class LightingView(QWidget):
         self.spin_def_tempo.valueChanged.connect(self._on_defaults_changed)
         def_row.addWidget(self.spin_def_tempo)
 
-        btn_def_reset = QPushButton("Restaurar Padrões")
+        btn_def_reset = QPushButton(tr("Reset Defaults"))
         btn_def_reset.clicked.connect(self._reset_global_defaults)
         def_row.addWidget(btn_def_reset)
         def_row.addStretch()
         b_lay.addLayout(def_row)
 
         cmd_row = QHBoxLayout()
-        lbl_cmd_cap = QLabel("Sintaxe CLI gerada:")
+        lbl_cmd_cap = QLabel(tr("Generated CLI syntax:"))
         lbl_cmd_cap.setObjectName("MutedLabel")
         cmd_row.addWidget(lbl_cmd_cap)
 
@@ -187,11 +188,11 @@ class LightingView(QWidget):
         act_row = QHBoxLayout()
         act_row.addStretch()
 
-        self.btn_apply_sel = QPushButton("Aplicar às Zonas Selecionadas")
+        self.btn_apply_sel = QPushButton(tr("Apply to Selected Zones"))
         self.btn_apply_sel.clicked.connect(self.request_apply_selected.emit)
         act_row.addWidget(self.btn_apply_sel)
 
-        self.btn_apply_all = QPushButton("Aplicar Configuração Completa (4 Zonas)")
+        self.btn_apply_all = QPushButton(tr("Apply Full Configuration (4 Zones)"))
         self.btn_apply_all.setObjectName("PrimaryButton")
         self.btn_apply_all.clicked.connect(self.request_apply_all.emit)
         act_row.addWidget(self.btn_apply_all)
@@ -210,7 +211,7 @@ class LightingView(QWidget):
         self._loading = True
         try:
             self.lbl_target_zones.setText(
-                f"Editando: {self.controller.zone_mgr.selection_summary_pt()}"
+                tr("Editing: {summary}", summary=self.controller.zone_mgr.selection_summary())
             )
             zcfg = self.controller.zone_mgr.representative_zone_config(
                 self.controller.working_config
@@ -236,18 +237,18 @@ class LightingView(QWidget):
 
     def _update_parameter_visibility(self) -> None:
         defn = EFFECT_DEFINITIONS[self._current_effect]
-        self.lbl_fx_desc.setText(defn.description_pt)
+        self.lbl_fx_desc.setText(defn.description)
 
         if defn.color_count == 0:
             self.picker_primary.hide()
             self.picker_secondary.hide()
         elif defn.color_count == 1:
-            self.picker_primary.set_title("Cor do Efeito")
+            self.picker_primary.set_title(tr("Effect Color"))
             self.picker_primary.show()
             self.picker_secondary.hide()
         else:
-            self.picker_primary.set_title("Cor Inicial")
-            self.picker_secondary.set_title("Cor Final")
+            self.picker_primary.set_title(tr("Start Color"))
+            self.picker_secondary.set_title(tr("End Color"))
             self.picker_primary.show()
             self.picker_secondary.show()
 
@@ -311,4 +312,4 @@ class LightingView(QWidget):
             )
             self.lbl_cli_preview.setText("g7kbd " + " ".join(argv))
         except ValueError as exc:
-            self.lbl_cli_preview.setText(f"Erro de validação: {exc}")
+            self.lbl_cli_preview.setText(tr("Validation error: {err}", err=exc))

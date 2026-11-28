@@ -68,7 +68,7 @@ class CommandBuilder:
         if device_override and device_override.strip():
             path = device_override.strip()
             if not path.startswith("/dev/"):
-                raise ValueError(f"Caminho de dispositivo inválido: {path!r} (esperado /dev/hidrawN).")
+                raise ValueError(f"Invalid device path: {path!r} (expected /dev/hidrawN).")
             flags.extend(["-d", path])
         if verbose:
             flags.append("-v")
@@ -159,10 +159,10 @@ class CommandBuilder:
         dry_run: bool = False,
     ) -> list[str]:
         if save and slot is not None:
-            raise ValueError("Não é possível combinar --save e --slot no mesmo comando.")
+            raise ValueError("Cannot combine --save and --slot in the same command.")
         if slot is not None and slot not in POWER_SLOT_BY_ID:
             valid_hex = ", ".join(s.hex_code for s in POWER_SLOT_BY_ID.values())
-            raise ValueError(f"Slot de energia inválido: {hex(slot)} (válidos: {valid_hex}).")
+            raise ValueError(f"Invalid power slot: {hex(slot)} (valid: {valid_hex}).")
 
         argv = cls.build_global_flags(device_override, verbose, dry_run)
         argv.append("set")
@@ -193,15 +193,15 @@ class CommandBuilder:
         dry_run: bool = False,
     ) -> list[str]:
         if (brightness_percent is None) == (dim_percent is None):
-            raise ValueError("Informe exatamente um entre brightness_percent ou dim_percent.")
+            raise ValueError("Specify exactly one of brightness_percent or dim_percent.")
         if brightness_percent is not None:
             if not (0 <= int(brightness_percent) <= 100):
-                raise ValueError(f"Brilho fora do intervalo 0..100%: {brightness_percent}")
+                raise ValueError(f"Brightness out of range 0..100%: {brightness_percent}")
             computed_dim = brightness_to_dim(brightness_percent)
         else:
             assert dim_percent is not None
             if not (0 <= int(dim_percent) <= 100):
-                raise ValueError(f"Dim fora do intervalo 0..100%: {dim_percent}")
+                raise ValueError(f"Dim out of range 0..100%: {dim_percent}")
             computed_dim = int(dim_percent)
 
         argv = cls.build_global_flags(device_override, verbose, dry_run)
@@ -210,7 +210,7 @@ class CommandBuilder:
         all_set = set(range(total_zones))
         if zones is not None and zones != all_set:
             if not zones:
-                raise ValueError("Nenhuma zona selecionada para ajuste de brilho.")
+                raise ValueError("No zone selected for brightness adjustment.")
             if total_zones >= 4 and zones == {0, 1, 2}:
                 zone_arg = "kb"
             elif total_zones >= 4 and zones == {3}:
@@ -251,7 +251,7 @@ class CommandBuilder:
     ) -> list[int]:
         cleaned = raw_text.replace(",", " ").strip()
         if not cleaned:
-            raise ValueError("Informe ao menos 1 byte hexadecimal (ex.: 03 20 00).")
+            raise ValueError("Enter at least 1 hexadecimal byte (e.g. 03 20 00).")
 
         tokens = cleaned.split()
         # Also support continuous hex strings without spaces if even-length (e.g. "032000")
@@ -259,7 +259,7 @@ class CommandBuilder:
             single = tokens[0]
             if len(single) % 2 != 0 or not re.fullmatch(r"[0-9A-Fa-f]+", single):
                 raise ValueError(
-                    f"Sequência hexadecimal inválida: {raw_text!r}. Separe os bytes com espaço (ex.: 03 20 00)."
+                    f"Invalid hexadecimal sequence: {raw_text!r}. Separate bytes with spaces (e.g. 03 20 00)."
                 )
             tokens = [single[i : i + 2] for i in range(0, len(single), 2)]
 
@@ -267,22 +267,22 @@ class CommandBuilder:
         for tok in tokens:
             m = HEX_BYTE_TOKEN_RE.match(tok)
             if not m:
-                raise ValueError(f"Byte hexadecimal inválido: {tok!r} (esperado 00..FF).")
+                raise ValueError(f"Invalid hexadecimal byte: {tok!r} (expected 00..FF).")
             parsed.append(int(m.group(1), 16))
 
         if len(parsed) > REPORT_SIZE:
             raise ValueError(
-                f"Pacote excede o tamanho máximo de {REPORT_SIZE} bytes ({len(parsed)} bytes informados)."
+                f"Packet exceeds maximum size of {REPORT_SIZE} bytes ({len(parsed)} bytes provided)."
             )
 
         if parsed[0] != 0x03:
             raise ValueError(
-                f"O primeiro byte do protocolo AW-ELC deve ser 0x03 (recebido: 0x{parsed[0]:02X})."
+                f"First byte of the AW-ELC protocol must be 0x03 (received: 0x{parsed[0]:02X})."
             )
 
         if len(parsed) >= 2 and parsed[1] in DANGEROUS_RAW_COMMANDS and not allow_dangerous:
             desc = DANGEROUS_RAW_COMMANDS[parsed[1]]
-            raise DangerousCommandError(f"Comando bloqueado por segurança: {desc}")
+            raise DangerousCommandError(f"Command blocked for safety: {desc}")
 
         return parsed
 
@@ -350,7 +350,7 @@ class SpecParser:
             args = fields[1:]
             if len(args) < defn.color_count:
                 raise ValueError(
-                    f"O efeito {canonical!r} requer {defn.color_count} cor(es) em {part!r}."
+                    f"Effect {canonical!r} requires {defn.color_count} color(s) in {part!r}."
                 )
             colors = [normalize_hex_color(a) for a in args[: defn.color_count]]
             nums = [int(a) for a in args[defn.color_count :]]
@@ -367,7 +367,7 @@ class SpecParser:
     @classmethod
     def parse_tokens(cls, tokens: list[str], total_zones: int = 4) -> KeyboardLightingConfig:
         if not tokens:
-            raise ValueError("Especificação vazia.")
+            raise ValueError("Empty specification.")
 
         period = DEFAULT_PERIOD_MS
         tempo = DEFAULT_TEMPO
@@ -397,7 +397,7 @@ class SpecParser:
             i += 1
 
         if not spec_tokens:
-            raise ValueError("Nenhuma especificação de efeito encontrada nos argumentos.")
+            raise ValueError("No effect specification found in arguments.")
 
         defaults = TimingDefaults(period_ms=period, tempo=tempo)
         all_zones = list(range(total_zones))
@@ -407,7 +407,7 @@ class SpecParser:
         if bare and len(spec_tokens) > 1 and all(cls._is_color(s) for s in spec_tokens):
             if len(spec_tokens) > total_zones:
                 raise ValueError(
-                    f"Foram informadas {len(spec_tokens)} cores posicionais, mas há apenas {total_zones} zonas."
+                    f"Provided {len(spec_tokens)} positional colors, but only {total_zones} zones exist."
                 )
             for idx, s in enumerate(spec_tokens):
                 zones_cfg[idx] = ZoneConfig(
@@ -419,7 +419,7 @@ class SpecParser:
                     z_part, chain_part = s.split("=", 1)
                     z_key = z_part.strip().lower()
                     if z_key not in ZONE_TOKEN_MAP:
-                        raise ValueError(f"Zona desconhecida: {z_part!r}")
+                        raise ValueError(f"Unknown zone: {z_part!r}")
                     mapped = ZONE_TOKEN_MAP[z_key]
                     target_zones = list(all_zones) if mapped is None else [z for z in mapped if z < total_zones]
                 else:

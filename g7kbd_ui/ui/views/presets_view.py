@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox,
     QFileDialog,
@@ -15,12 +15,14 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
 
 from g7kbd_ui.core.controller import AppController
 from g7kbd_ui.core.presets_manager import Preset
+from g7kbd_ui.i18n import tr
 from g7kbd_ui.ui.widgets.keyboard_visualizer import MiniKeyboardPreview
 
 
@@ -39,6 +41,7 @@ class PresetsView(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         content = QWidget()
         self.root_layout = QVBoxLayout(content)
         self.root_layout.setContentsMargins(4, 4, 8, 12)
@@ -52,35 +55,37 @@ class PresetsView(QWidget):
         s_lay.setSpacing(8)
 
         h_row = QHBoxLayout()
-        lbl_title = QLabel("Salvar Configuração Atual como Preset")
+        lbl_title = QLabel(tr("Save Current Configuration as Preset"))
         lbl_title.setObjectName("CardTitle")
         h_row.addWidget(lbl_title)
         h_row.addStretch()
 
-        lbl_path = QLabel(f"Arquivo local: {self.controller.preset_mgr.storage_path}")
+        lbl_path = QLabel(tr("Local file: {path}", path=self.controller.preset_mgr.storage_path))
         lbl_path.setObjectName("MutedLabel")
-        h_row.addWidget(lbl_path)
+        lbl_path.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        lbl_path.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        h_row.addWidget(lbl_path, 1)
         s_lay.addLayout(h_row)
 
         form_row = QHBoxLayout()
         self.edit_name = QLineEdit()
-        self.edit_name.setPlaceholderText("Nome do preset (ex.: Meu Setup Noturno)")
+        self.edit_name.setPlaceholderText(tr("Preset name (e.g. My Night Setup)"))
         form_row.addWidget(self.edit_name, 2)
 
         self.edit_desc = QLineEdit()
-        self.edit_desc.setPlaceholderText("Descrição opcional")
+        self.edit_desc.setPlaceholderText(tr("Optional description"))
         form_row.addWidget(self.edit_desc, 3)
 
-        self.chk_include_bright = QCheckBox("Salvar brilho")
+        self.chk_include_bright = QCheckBox(tr("Save brightness"))
         self.chk_include_bright.setChecked(True)
         form_row.addWidget(self.chk_include_bright)
 
-        btn_save = QPushButton("+ Salvar Preset")
+        btn_save = QPushButton(tr("+ Save Preset"))
         btn_save.setObjectName("PrimaryButton")
         btn_save.clicked.connect(self._on_save_new_preset)
         form_row.addWidget(btn_save)
 
-        btn_import = QPushButton("Importar JSON…")
+        btn_import = QPushButton(tr("Import JSON…"))
         btn_import.clicked.connect(self._on_import_preset)
         form_row.addWidget(btn_import)
         s_lay.addLayout(form_row)
@@ -114,7 +119,7 @@ class PresetsView(QWidget):
         lay.setSpacing(8)
 
         top = QHBoxLayout()
-        badge = "Integrado" if preset.builtin else "Personalizado"
+        badge = tr("Built-in") if preset.builtin else tr("Custom")
         lbl_name = QLabel(f"{preset.name}   [{badge}]")
         lbl_name.setObjectName("CardTitle")
         top.addWidget(lbl_name)
@@ -133,41 +138,44 @@ class PresetsView(QWidget):
 
         info_row = QHBoxLayout()
         b_txt = (
-            f" • Brilho: {preset.config.brightness_percent}%"
+            tr(" • Brightness: {val}%", val=preset.config.brightness_percent)
             if preset.config.brightness_percent is not None
             else ""
         )
-        lbl_sum = QLabel(f"Resumo: {preset.config.summary_label()}{b_txt}")
+        lbl_sum = QLabel(tr("Summary: {summary}{b_txt}", summary=preset.config.summary_label(), b_txt=b_txt))
         lbl_sum.setObjectName("MutedLabel")
-        info_row.addWidget(lbl_sum)
-        info_row.addStretch()
+        lbl_sum.setWordWrap(True)
+        lbl_sum.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        info_row.addWidget(lbl_sum, 1)
 
-        btn_load = QPushButton("Carregar no Editor")
+        btn_load = QPushButton(tr("Load into Editor"))
         btn_load.clicked.connect(lambda _c=False, pid=preset.id: self._on_load_into_editor(pid))
         info_row.addWidget(btn_load)
 
-        btn_export = QPushButton("Exportar")
+        btn_export = QPushButton(tr("Export"))
         btn_export.clicked.connect(lambda _c=False, pid=preset.id: self._on_export_preset(pid))
         info_row.addWidget(btn_export)
 
         if not preset.builtin:
-            btn_overwrite = QPushButton("Sobrescrever com Atual")
-            btn_overwrite.setToolTip("Atualiza este preset com a configuração atualmente no visualizador")
+            btn_overwrite = QPushButton(tr("Overwrite with Current"))
+            btn_overwrite.setToolTip(
+                tr("Update this preset with the configuration currently in the visualizer")
+            )
             btn_overwrite.clicked.connect(
                 lambda _c=False, pid=preset.id: self._on_overwrite_preset(pid)
             )
             info_row.addWidget(btn_overwrite)
 
-            btn_rename = QPushButton("Renomear")
+            btn_rename = QPushButton(tr("Rename"))
             btn_rename.clicked.connect(lambda _c=False, pid=preset.id: self._on_rename_preset(pid))
             info_row.addWidget(btn_rename)
 
-            btn_del = QPushButton("Excluir")
+            btn_del = QPushButton(tr("Delete"))
             btn_del.setObjectName("DangerButton")
             btn_del.clicked.connect(lambda _c=False, pid=preset.id: self._on_delete_preset(pid))
             info_row.addWidget(btn_del)
 
-        btn_apply = QPushButton("Aplicar Preset")
+        btn_apply = QPushButton(tr("Apply Preset"))
         btn_apply.setObjectName("PrimaryButton")
         btn_apply.clicked.connect(lambda _c=False, pid=preset.id: self.request_apply_preset.emit(pid))
         info_row.addWidget(btn_apply)
@@ -178,7 +186,7 @@ class PresetsView(QWidget):
     def _on_save_new_preset(self) -> None:
         name = self.edit_name.text().strip()
         if not name:
-            QMessageBox.warning(self, "Nome Obrigatório", "Digite um nome para salvar o preset.")
+            QMessageBox.warning(self, tr("Name Required"), tr("Enter a name to save the preset."))
             return
         cfg = self.controller.working_config.clone()
         if not self.chk_include_bright.isChecked():
@@ -190,7 +198,7 @@ class PresetsView(QWidget):
                 description=self.edit_desc.text().strip(),
             )
         except ValueError as exc:
-            QMessageBox.critical(self, "Erro ao Salvar Preset", str(exc))
+            QMessageBox.critical(self, tr("Error Saving Preset"), str(exc))
             return
 
         self.edit_name.clear()
@@ -211,8 +219,11 @@ class PresetsView(QWidget):
             return
         ans = QMessageBox.question(
             self,
-            "Atualizar Preset",
-            f"Deseja atualizar o preset '{preset.name}' com a configuração atual do visualizador?",
+            tr("Update Preset"),
+            tr(
+                "Overwrite preset '{name}' with the current visualizer configuration?",
+                name=preset.name,
+            ),
         )
         if ans == QMessageBox.StandardButton.Yes:
             self.controller.preset_mgr.update_preset(
@@ -226,11 +237,11 @@ class PresetsView(QWidget):
         if preset is None or preset.builtin:
             return
         new_name, ok = QInputDialog.getText(
-            self, "Renomear Preset", "Novo nome do preset:", text=preset.name
+            self, tr("Rename Preset"), tr("New preset name:"), text=preset.name
         )
         if ok and new_name.strip():
             new_desc, ok2 = QInputDialog.getText(
-                self, "Descrição do Preset", "Descrição:", text=preset.description
+                self, tr("Preset Description"), tr("Description:"), text=preset.description
             )
             self.controller.preset_mgr.update_preset(
                 preset_id,
@@ -245,8 +256,8 @@ class PresetsView(QWidget):
             return
         ans = QMessageBox.question(
             self,
-            "Excluir Preset",
-            f"Tem certeza que deseja excluir o preset '{preset.name}'?",
+            tr("Delete Preset"),
+            tr("Are you sure you want to delete preset '{name}'?", name=preset.name),
         )
         if ans == QMessageBox.StandardButton.Yes:
             self.controller.preset_mgr.delete_preset(preset_id)
@@ -259,26 +270,26 @@ class PresetsView(QWidget):
         safe_filename = preset.name.lower().replace(" ", "_") + ".json"
         path, _ = QFileDialog.getSaveFileName(
             self,
-            "Exportar Preset como JSON",
+            tr("Export Preset as JSON"),
             safe_filename,
-            "Arquivos JSON (*.json)",
+            tr("JSON Files (*.json)"),
         )
         if path:
             try:
                 self.controller.preset_mgr.export_preset_file(preset_id, path)
             except Exception as exc:
-                QMessageBox.critical(self, "Falha ao Exportar", str(exc))
+                QMessageBox.critical(self, tr("Export Failed"), str(exc))
 
     def _on_import_preset(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
             self,
-            "Importar Preset JSON",
+            tr("Import Preset JSON"),
             "",
-            "Arquivos JSON (*.json)",
+            tr("JSON Files (*.json)"),
         )
         if path:
             try:
                 self.controller.preset_mgr.import_preset_file(path)
                 self.rebuild_preset_cards()
             except Exception as exc:
-                QMessageBox.critical(self, "Falha ao Importar Preset", str(exc))
+                QMessageBox.critical(self, tr("Preset Import Failed"), str(exc))

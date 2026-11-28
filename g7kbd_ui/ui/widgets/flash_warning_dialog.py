@@ -15,6 +15,9 @@ from PyQt6.QtWidgets import (
 )
 
 
+from g7kbd_ui.i18n import tr
+
+
 class FlashWarningDialog(QDialog):
     """Requires explicit acknowledgement of hardware flash wear limits before `--save` or `--slot`."""
 
@@ -26,7 +29,7 @@ class FlashWarningDialog(QDialog):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Confirmar Gravação na Memória Flash do Controlador")
+        self.setWindowTitle(tr("Confirm Controller Flash Memory Write"))
         self.setMinimumWidth(520)
 
         layout = QVBoxLayout(self)
@@ -37,22 +40,20 @@ class FlashWarningDialog(QDialog):
         banner.setObjectName("BannerWarning")
         b_layout = QVBoxLayout(banner)
         b_layout.setContentsMargins(14, 12, 14, 12)
-        lbl_warn_title = QLabel("Atenção: Gravação na Memória Flash Interna (Hardware AW-ELC)")
+        lbl_warn_title = QLabel(tr("Warning: Writing to Internal Controller Flash Memory (AW-ELC Hardware)"))
         lbl_warn_title.setObjectName("CardTitle")
         b_layout.addWidget(lbl_warn_title)
 
         warn_body = QLabel(
-            "Esta operação grava a animação diretamente na memória flash interna do controlador USB "
-            "do teclado. A memória flash possui um número limitado de ciclos de escrita ao longo da "
-            "vida útil do hardware.\n\n"
-            "• Recomendado apenas para configurações permanentes ('definir e esquecer', inclusive na BIOS).\n"
-            "• Para trocas frequentes sem desgaste de flash, prefira a Persistência via systemd (/etc/g7kbd.conf)."
+            tr(
+                "This operation writes the animation directly into the keyboard USB controller's internal flash memory. Flash memory has a finite number of write cycles over the hardware's lifetime.\n\n• Recommended only for permanent 'set-and-forget' defaults (including BIOS/pre-OS).\n• For frequent profile changes with zero flash wear, prefer systemd Persistence (/etc/g7kbd.conf)."
+            )
         )
         warn_body.setWordWrap(True)
         b_layout.addWidget(warn_body)
         layout.addWidget(banner)
 
-        lbl_op = QLabel(f"Operação solicitada: {operation_title}")
+        lbl_op = QLabel(tr("Requested operation: {op}", op=operation_title))
         lbl_op.setObjectName("CardTitle")
         layout.addWidget(lbl_op)
 
@@ -62,7 +63,7 @@ class FlashWarningDialog(QDialog):
             lbl_slot.setWordWrap(True)
             layout.addWidget(lbl_slot)
 
-        lbl_cmd_caption = QLabel("Comando equivalente a ser executado:")
+        lbl_cmd_caption = QLabel(tr("Equivalent CLI command to execute:"))
         lbl_cmd_caption.setObjectName("MutedLabel")
         layout.addWidget(lbl_cmd_caption)
 
@@ -72,17 +73,17 @@ class FlashWarningDialog(QDialog):
         layout.addWidget(lbl_cmd)
 
         self.chk_ack = QCheckBox(
-            "Compreendo que esta ação grava na memória flash do controlador e desejo prosseguir."
+            tr("I understand this writes to the controller's internal flash memory and wish to proceed.")
         )
         layout.addWidget(self.chk_ack)
 
         btn_row = QHBoxLayout()
         btn_row.addStretch()
-        btn_cancel = QPushButton("Cancelar")
+        btn_cancel = QPushButton(tr("Cancel"))
         btn_cancel.clicked.connect(self.reject)
         btn_row.addWidget(btn_cancel)
 
-        self.btn_confirm = QPushButton("Gravar na Flash")
+        self.btn_confirm = QPushButton(tr("Write to Flash"))
         self.btn_confirm.setObjectName("DangerButton")
         self.btn_confirm.setEnabled(False)
         self.btn_confirm.clicked.connect(self.accept)

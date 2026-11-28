@@ -72,7 +72,7 @@ def test_action_chaining_syntax_and_hardware_7_action_limit() -> None:
         steps=[EffectStep("morph", ["FF0000", "00FF00"]) for _ in range(4)],
     )
     assert too_many.total_hardware_actions == 8
-    with pytest.raises(ValueError, match="máximo suportado: 7"):
+    with pytest.raises(ValueError, match="maximum supported: 7"):
         too_many.validate()
 
     # Spectrum (7 actions) + Solid (1 action) = 8 actions -> must raise ValueError!
@@ -80,7 +80,7 @@ def test_action_chaining_syntax_and_hardware_7_action_limit() -> None:
         zone_index=1,
         steps=[EffectStep("spectrum", []), EffectStep("color", ["FFFFFF"])],
     )
-    with pytest.raises(ValueError, match="8 ações configuradas"):
+    with pytest.raises(ValueError, match="8 actions configured"):
         spectrum_plus_one.validate()
 
 

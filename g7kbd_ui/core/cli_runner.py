@@ -60,8 +60,10 @@ class G7KbdRunner:
 
         # In a frozen standalone executable (PyInstaller / AppImage), dispatch to bundled g7kbd.py directly
         if getattr(sys, "frozen", False):
+            from g7kbd_ui.i18n import tr
+
             exe = os.path.abspath(sys.executable)
-            return [exe, "--internal-g7kbd-cli"], f"{exe} (g7kbd embutido)", True
+            return [exe, "--internal-g7kbd-cli"], f"{exe} ({tr('embedded g7kbd')})", True
 
         # Fallback to bundled/repository g7kbd.py
         repo_root = Path(__file__).resolve().parents[2]
@@ -91,36 +93,38 @@ class G7KbdRunner:
 
     @staticmethod
     def classify_error(returncode: int, stdout: str, stderr: str) -> tuple[CliErrorKind, str]:
+        from g7kbd_ui.i18n import tr
+
         combined = f"{stderr}\n{stdout}".lower()
 
         if "not found — this tool needs" in combined or "controller (187c:0550/0551) not found" in combined:
             return (
                 CliErrorKind.DEVICE_NOT_FOUND,
-                "Controlador RGB Alienware AW-ELC (187c:0550/0551) não encontrado via USB.",
+                tr("Alienware AW-ELC RGB controller (187c:0550/0551) not found over USB."),
             )
         if "permission denied" in combined or "errno 13" in combined:
             return (
                 CliErrorKind.PERMISSION_DENIED,
-                "Permissão negada ao abrir o dispositivo HID (/dev/hidrawN). Verifique as regras udev ou o grupo plugdev.",
+                tr("Permission denied opening HID device (/dev/hidrawN). Check udev rules or plugdev group."),
             )
         if "filenotfounderror" in combined or "no such file or directory" in combined:
             return (
                 CliErrorKind.DEVICE_NOT_FOUND,
-                "O nó de dispositivo especificado (/dev/hidrawN) não existe.",
+                tr("Specified device node (/dev/hidrawN) does not exist."),
             )
         if any(tok in combined for tok in ("oserror", "eio", "enodev", "epipe", "etimedout", "ioctl")):
             return (
                 CliErrorKind.USB_COMMUNICATION_ERROR,
-                "Falha de comunicação USB/HID com o controlador AW-ELC. Se o controlador travou, tente o comando Reset.",
+                tr("USB/HID communication error with the AW-ELC controller. If frozen, try Reset Controller."),
             )
         if returncode == 2 or "usage: g7kbd" in combined or "g7kbd:" in combined:
             return (
                 CliErrorKind.INVALID_ARGUMENT,
-                "Argumentos ou sintaxe de comando rejeitados pelo g7kbd.",
+                tr("Command arguments or syntax rejected by g7kbd."),
             )
         return (
             CliErrorKind.CONTROLLER_ERROR,
-            stderr.strip() or stdout.strip() or f"O g7kbd encerrou com código de erro {returncode}.",
+            stderr.strip() or stdout.strip() or tr("g7kbd exited with error code {code}.", code=returncode),
         )
 
     def run_args(
@@ -129,9 +133,11 @@ class G7KbdRunner:
         timeout_s: float = 25.0,
     ) -> ExecutionResult:
         """Execute `g7kbd` with `cli_args` (built by `CommandBuilder`)."""
+        from g7kbd_ui.i18n import tr
+
         prefix, _display_path, _bundled = self.resolve_executable()
         if prefix is None:
-            msg = "Executável 'g7kbd' (ou g7kbd.py) não encontrado no sistema."
+            msg = tr("Executable 'g7kbd' (or g7kbd.py) was not found on the system.")
             self.logger.error("CLI", msg)
             return ExecutionResult(
                 ok=False,
@@ -162,7 +168,7 @@ class G7KbdRunner:
 
         # Handle mock `status` cleanly while still invoking g7kbd --dry-run status to verify CLI execution
         full_argv = [*prefix, *effective_args]
-        self.logger.cmd("CLI", f"Executando: {' '.join(full_argv)}")
+        self.logger.cmd("CLI", f"Executing: {' '.join(full_argv)}")
 
         t0 = time.monotonic()
         with self._io_lock:
@@ -176,7 +182,7 @@ class G7KbdRunner:
                 )
             except FileNotFoundError as exc:
                 dt = (time.monotonic() - t0) * 1000.0
-                msg = f"Falha ao executar {full_argv[0]}: arquivo não encontrado ({exc})."
+                msg = tr("Failed to execute {exe}: file not found ({err}).", exe=full_argv[0], err=exc)
                 self.logger.error("CLI", msg)
                 return ExecutionResult(
                     ok=False,
@@ -190,9 +196,9 @@ class G7KbdRunner:
                 )
             except subprocess.TimeoutExpired as exc:
                 dt = (time.monotonic() - t0) * 1000.0
-                msg = (
-                    f"Tempo limite excedido ({timeout_s:.0f}s) aguardando resposta do controlador RGB. "
-                    "O controlador pode ter travado — experimente 'Resetar Controlador'."
+                msg = tr(
+                    "Timed out ({timeout}s) waiting for RGB controller response. If unresponsive, try 'Reset Controller'.",
+                    timeout=f"{timeout_s:.0f}",
                 )
                 self.logger.error("CLI", msg)
                 return ExecutionResult(
@@ -215,7 +221,7 @@ class G7KbdRunner:
         if is_simulated and proc.returncode == 0 and "status" in effective_args:
             tx_prefix = "\n".join(f"> {p}" for p in tx_packets)
             sim_status = (
-                "device      : /dev/hidraw-mock (Simulado)\n"
+                "device      : /dev/hidraw-mock\n"
                 "firmware    : 1.0.11\n"
                 "platform id : 0x0601\n"
                 "zones       : 4\n"
@@ -233,16 +239,16 @@ class G7KbdRunner:
                 duration_ms=dt,
                 error_kind=CliErrorKind.NONE,
                 user_message=(
-                    "Executado em modo simulação/dry-run (nenhum dado enviado ao hardware)."
+                    tr("Executed in simulation/dry-run mode (no data sent to hardware).")
                     if (is_simulated or effective_dry_run)
-                    else "Comando aplicado com sucesso."
+                    else tr("Command applied successfully.")
                 ),
                 packets_tx=tx_packets,
                 packets_rx=rx_packets,
                 dry_run=effective_dry_run,
                 simulated=is_simulated,
             )
-            details = f"Tempo: {dt:.1f} ms | TX pacotes: {len(tx_packets)}"
+            details = f"Duration: {dt:.1f} ms | TX packets: {len(tx_packets)}"
             if stdout.strip():
                 details += f"\n{stdout.strip()}"
             self.logger.info("CLI", res.user_message, details=details)

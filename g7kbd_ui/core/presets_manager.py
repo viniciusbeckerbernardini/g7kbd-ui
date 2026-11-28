@@ -43,9 +43,11 @@ class Preset:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Preset:
+        from g7kbd_ui.i18n import tr
+
         return cls(
             id=str(data.get("id") or uuid.uuid4().hex[:10]),
-            name=str(data.get("name", "Preset Sem Nome")),
+            name=str(data.get("name", tr("Unnamed Preset"))),
             description=str(data.get("description", "")),
             config=KeyboardLightingConfig.from_dict(data.get("config", {})),
             builtin=bool(data.get("builtin", False)),
@@ -56,13 +58,15 @@ class Preset:
 
 def build_builtin_presets() -> list[Preset]:
     """Curated factory presets showcasing single-color, multi-zone, morph, rainbow, and chained effects."""
+    from g7kbd_ui.i18n import tr
+
     return [
         Preset(
             id="builtin-dell-g-blue",
-            name="Dell G-Series Ice Blue",
-            description="Azul ciano clássico dos teclados Dell G7 / G5 em todas as zonas.",
+            name=tr("Dell G-Series Ice Blue"),
+            description=tr("Classic Dell G7 / G5 ice-blue static backlight across all zones."),
             builtin=True,
-            tags=["Sólido", "Clássico"],
+            tags=["Solid", "Classic"],
             config=KeyboardLightingConfig(
                 zones={i: ZoneConfig(i, [EffectStep("color", ["00BFFF"])]) for i in range(4)},
                 brightness_percent=100,
@@ -70,10 +74,10 @@ def build_builtin_presets() -> list[Preset]:
         ),
         Preset(
             id="builtin-rainbow-wave",
-            name="Onda Arco-Íris (Rainbow)",
-            description="Transição contínua das 7 cores defasada entre as 4 zonas do teclado.",
+            name=tr("Rainbow Wave"),
+            description=tr("Continuous 7-color transition phase-shifted across all 4 keyboard zones."),
             builtin=True,
-            tags=["Dinâmico", "4 Zonas"],
+            tags=["Dynamic", "4 Zones"],
             config=KeyboardLightingConfig(
                 zones={i: ZoneConfig(i, [EffectStep("rainbow", [], 1800, 250)]) for i in range(4)},
                 defaults=TimingDefaults(1800, 250),
@@ -82,10 +86,10 @@ def build_builtin_presets() -> list[Preset]:
         ),
         Preset(
             id="builtin-tactical-focus",
-            name="Foco Tático (KB Branco + Numpad Pulso)",
-            description="Teclado principal branco nítido para digitação e numpad pulsando em vermelho.",
+            name=tr("Tactical Focus (White KB + Red Pulse Numpad)"),
+            description=tr("Crisp white main keyboard for typing with a pulsing red numpad."),
             builtin=True,
-            tags=["Por Zona", "Produtividade"],
+            tags=["Per-Zone", "Productivity"],
             config=KeyboardLightingConfig(
                 zones={
                     0: ZoneConfig(0, [EffectStep("color", ["FFFFFF"])]),
@@ -98,10 +102,10 @@ def build_builtin_presets() -> list[Preset]:
         ),
         Preset(
             id="builtin-cyberpunk",
-            name="Cyberpunk Neon",
-            description="Transição Morph entre Magenta e Ciano nas zonas laterais com centro roxo pulsante.",
+            name=tr("Cyberpunk Neon"),
+            description=tr("Magenta-to-cyan morph on outer zones with a breathing purple center."),
             builtin=True,
-            tags=["Por Zona", "Morph"],
+            tags=["Per-Zone", "Morph"],
             config=KeyboardLightingConfig(
                 zones={
                     0: ZoneConfig(0, [EffectStep("morph", ["FF00FF", "00FFFF"], 1600, 220)]),
@@ -114,10 +118,12 @@ def build_builtin_presets() -> list[Preset]:
         ),
         Preset(
             id="builtin-solar-chain",
-            name="Chama Solar (Sequência Encadeada)",
-            description=" Demonstração de chaining (+): Vermelho → Laranja → Amarelo → Vermelho no teclado principal e Numpad âmbar.",
+            name=tr("Solar Flare (Chained Sequence)"),
+            description=tr(
+                "Action chaining (+) showcase: Red → Orange → Yellow → Red on main keys and amber numpad."
+            ),
             builtin=True,
-            tags=["Encadeado", "Avançado"],
+            tags=["Chained", "Advanced"],
             config=KeyboardLightingConfig(
                 zones={
                     0: ZoneConfig(
@@ -151,10 +157,10 @@ def build_builtin_presets() -> list[Preset]:
         ),
         Preset(
             id="builtin-night-coding",
-            name="Modo Noturno Discreto",
-            description="Âmbar suave com brilho reduzido a 35% para ambientes escuros.",
+            name=tr("Stealth Night Mode"),
+            description=tr("Warm amber backlight dimmed to 35% for dark environments."),
             builtin=True,
-            tags=["Conforto Visual", "Noturno"],
+            tags=["Eye Comfort", "Night"],
             config=KeyboardLightingConfig(
                 zones={i: ZoneConfig(i, [EffectStep("color", ["FF6600"])]) for i in range(4)},
                 brightness_percent=35,
@@ -176,7 +182,6 @@ class PresetManager:
         else:
             self.storage_path = Path(storage_path)
 
-        self._builtin_presets: list[Preset] = build_builtin_presets()
         self._user_presets: list[Preset] = []
         self._recent_colors: list[str] = [
             "00BFFF",
@@ -231,13 +236,13 @@ class PresetManager:
         tmp_path.replace(self.storage_path)
 
     def all_presets(self) -> list[Preset]:
-        return [*self._builtin_presets, *self._user_presets]
+        return [*build_builtin_presets(), *self._user_presets]
 
     def user_presets(self) -> list[Preset]:
         return list(self._user_presets)
 
     def builtin_presets(self) -> list[Preset]:
-        return list(self._builtin_presets)
+        return build_builtin_presets()
 
     def get_preset(self, preset_id: str) -> Preset | None:
         for p in self.all_presets():
@@ -252,9 +257,11 @@ class PresetManager:
         description: str = "",
         tags: list[str] | None = None,
     ) -> Preset:
+        from g7kbd_ui.i18n import tr
+
         clean_name = name.strip()
         if not clean_name:
-            raise ValueError("O nome do preset não pode estar vazio.")
+            raise ValueError("Preset name cannot be empty.")
         config.validate()
         preset = Preset(
             id=f"user-{uuid.uuid4().hex[:10]}",
@@ -262,7 +269,7 @@ class PresetManager:
             description=description.strip(),
             config=config.clone(),
             builtin=False,
-            tags=list(tags or ["Personalizado"]),
+            tags=list(tags or [tr("Custom")]),
             updated_at=datetime.now().isoformat(timespec="seconds"),
         )
         self._user_presets.append(preset)
@@ -282,7 +289,7 @@ class PresetManager:
                 if name is not None:
                     clean_name = name.strip()
                     if not clean_name:
-                        raise ValueError("O nome do preset não pode estar vazio.")
+                        raise ValueError("Preset name cannot be empty.")
                     p.name = clean_name
                 if description is not None:
                     p.description = description.strip()
@@ -292,7 +299,7 @@ class PresetManager:
                 p.updated_at = datetime.now().isoformat(timespec="seconds")
                 self.save()
                 return p
-        raise ValueError("Apenas presets personalizados do usuário podem ser editados diretamente.")
+        raise ValueError("Only custom user presets can be edited directly.")
 
     def delete_preset(self, preset_id: str) -> bool:
         for idx, p in enumerate(self._user_presets):
@@ -305,7 +312,7 @@ class PresetManager:
     def export_preset_file(self, preset_id: str, target_path: Path | str) -> None:
         preset = self.get_preset(preset_id)
         if preset is None:
-            raise ValueError(f"Preset não encontrado: {preset_id}")
+            raise ValueError(f"Preset not found: {preset_id}")
         Path(target_path).write_text(
             json.dumps(preset.to_dict(), indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",

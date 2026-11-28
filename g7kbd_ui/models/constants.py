@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from g7kbd_ui.i18n import tr
+
 VENDOR_ID = 0x187C
 PRODUCT_IDS = (0x0550, 0x0551)
 
@@ -64,15 +66,27 @@ RAINBOW_HEX: tuple[str, ...] = (
 class ZoneDefinition:
     index: int
     cli_name: str
-    label_pt: str
-    short_label: str
+    _label_key: str
+    _short_key: str
     aliases: tuple[str, ...]
+
+    @property
+    def label(self) -> str:
+        return tr(self._label_key)
+
+    @property
+    def label_pt(self) -> str:
+        return self.label
+
+    @property
+    def short_label(self) -> str:
+        return tr(self._short_key)
 
 
 ZONES_4: tuple[ZoneDefinition, ...] = (
-    ZoneDefinition(0, "left", "Zona Esquerda", "Esquerda", ("left", "l", "0")),
-    ZoneDefinition(1, "middle", "Zona Central", "Central", ("middle", "mid", "m", "1")),
-    ZoneDefinition(2, "right", "Zona Direita", "Direita", ("right", "r", "2")),
+    ZoneDefinition(0, "left", "Left Zone", "Left", ("left", "l", "0")),
+    ZoneDefinition(1, "middle", "Middle Zone", "Middle", ("middle", "mid", "m", "1")),
+    ZoneDefinition(2, "right", "Right Zone", "Right", ("right", "r", "2")),
     ZoneDefinition(3, "numpad", "Numpad", "Numpad", ("numpad", "num", "n", "3")),
 )
 
@@ -90,19 +104,35 @@ ZONE_GROUPS: dict[str, tuple[int, ...]] = {
 class EffectDefinition:
     cli_name: str
     aliases: tuple[str, ...]
-    label_pt: str
-    description_pt: str
+    _label_key: str
+    _desc_key: str
     color_count: int
     supports_timing: bool
     hardware_actions: int
+
+    @property
+    def label(self) -> str:
+        return tr(self._label_key)
+
+    @property
+    def label_pt(self) -> str:
+        return self.label
+
+    @property
+    def description(self) -> str:
+        return tr(self._desc_key)
+
+    @property
+    def description_pt(self) -> str:
+        return self.description
 
 
 EFFECT_DEFINITIONS: dict[str, EffectDefinition] = {
     "color": EffectDefinition(
         cli_name="color",
         aliases=("color", "solid", "c"),
-        label_pt="Cor Sólida (Solid)",
-        description_pt="Mantém uma cor estática contínua na zona selecionada.",
+        _label_key="Solid Color",
+        _desc_key="Keeps a continuous static color on the selected zone.",
         color_count=1,
         supports_timing=False,
         hardware_actions=1,
@@ -110,8 +140,8 @@ EFFECT_DEFINITIONS: dict[str, EffectDefinition] = {
     "pulse": EffectDefinition(
         cli_name="pulse",
         aliases=("pulse", "p"),
-        label_pt="Pulso (Pulse)",
-        description_pt="Pisca ciclicamente a cor escolhida com período e velocidade configuráveis.",
+        _label_key="Pulse",
+        _desc_key="Cyclically flashes the chosen color with configurable period and speed.",
         color_count=1,
         supports_timing=True,
         hardware_actions=1,
@@ -119,8 +149,8 @@ EFFECT_DEFINITIONS: dict[str, EffectDefinition] = {
     "morph": EffectDefinition(
         cli_name="morph",
         aliases=("morph",),
-        label_pt="Transição (Morph)",
-        description_pt="Faz transição suave contínua entre a cor inicial e a cor final.",
+        _label_key="Morph",
+        _desc_key="Smoothly transitions back and forth between the start and end colors.",
         color_count=2,
         supports_timing=True,
         hardware_actions=2,
@@ -128,8 +158,8 @@ EFFECT_DEFINITIONS: dict[str, EffectDefinition] = {
     "breathe": EffectDefinition(
         cli_name="breathe",
         aliases=("breathe",),
-        label_pt="Respiração (Breathe)",
-        description_pt="Acende e apaga suavemente entre a cor escolhida e o estado apagado.",
+        _label_key="Breathe",
+        _desc_key="Smoothly fades in and out between the chosen color and off.",
         color_count=1,
         supports_timing=True,
         hardware_actions=2,
@@ -137,8 +167,8 @@ EFFECT_DEFINITIONS: dict[str, EffectDefinition] = {
     "spectrum": EffectDefinition(
         cli_name="spectrum",
         aliases=("spectrum",),
-        label_pt="Espectro (Spectrum)",
-        description_pt="Percorre sincronizadamente as 7 cores do arco-íris (usa 7 ações por zona).",
+        _label_key="Spectrum",
+        _desc_key="Cycles through all 7 rainbow colors in sync across zones (uses 7 actions/zone).",
         color_count=0,
         supports_timing=True,
         hardware_actions=7,
@@ -146,8 +176,8 @@ EFFECT_DEFINITIONS: dict[str, EffectDefinition] = {
     "rainbow": EffectDefinition(
         cli_name="rainbow",
         aliases=("rainbow",),
-        label_pt="Onda Arco-Íris (Rainbow)",
-        description_pt="Percorre as 7 cores com defasagem entre zonas criando efeito de onda (7 ações).",
+        _label_key="Rainbow Wave",
+        _desc_key="Cycles through 7 colors phase-shifted across zones for a wave effect (7 actions).",
         color_count=0,
         supports_timing=True,
         hardware_actions=7,
@@ -155,8 +185,8 @@ EFFECT_DEFINITIONS: dict[str, EffectDefinition] = {
     "off": EffectDefinition(
         cli_name="off",
         aliases=("off",),
-        label_pt="Desligado (Off)",
-        description_pt="Apaga completamente os LEDs da zona selecionada.",
+        _label_key="Off",
+        _desc_key="Turns off all LEDs in the selected zone.",
         color_count=0,
         supports_timing=False,
         hardware_actions=1,
@@ -175,8 +205,24 @@ class PowerSlotDefinition:
     slot_id: int
     hex_code: str
     key: str
-    label_pt: str
-    description_pt: str
+    label_en: str
+    _desc_key: str
+
+    @property
+    def label(self) -> str:
+        return self.label_en
+
+    @property
+    def label_pt(self) -> str:
+        return self.label_en
+
+    @property
+    def description(self) -> str:
+        return tr(self._desc_key)
+
+    @property
+    def description_pt(self) -> str:
+        return self.description
 
 
 POWER_SLOTS: tuple[PowerSlotDefinition, ...] = (
@@ -185,64 +231,64 @@ POWER_SLOTS: tuple[PowerSlotDefinition, ...] = (
         "0x5B",
         "ac_sleep",
         "AC Sleep",
-        "Conectado na tomada, sistema em suspensão (sleep).",
+        "Plugged into AC power, system suspended (sleep).",
     ),
     PowerSlotDefinition(
         0x5C,
         "0x5C",
         "ac_charged",
         "AC Charged",
-        "Conectado na tomada, bateria totalmente carregada.",
+        "Plugged into AC power, battery fully charged.",
     ),
     PowerSlotDefinition(
         0x5D,
         "0x5D",
         "ac_charging",
         "AC Charging",
-        "Conectado na tomada, carregando a bateria.",
+        "Plugged into AC power, battery charging.",
     ),
     PowerSlotDefinition(
         0x5E,
         "0x5E",
         "dc_sleep",
         "DC Sleep",
-        "Na bateria, sistema em suspensão (sleep).",
+        "Running on battery, system suspended (sleep).",
     ),
     PowerSlotDefinition(
         0x5F,
         "0x5F",
         "dc_on",
         "DC On",
-        "Em uso normal na bateria.",
+        "Normal operation on battery power.",
     ),
     PowerSlotDefinition(
         0x60,
         "0x60",
         "dc_low",
         "DC Low",
-        "Alerta visual de bateria fraca.",
+        "Visual low-battery warning state.",
     ),
     PowerSlotDefinition(
         0x61,
         "0x61",
         "post_boot",
         "Post Boot",
-        "Padrão pós-inicialização do controlador (BIOS/boot).",
+        "Controller post-initialization default (BIOS/boot).",
     ),
 )
 
 POWER_SLOT_BY_ID: dict[int, PowerSlotDefinition] = {s.slot_id: s for s in POWER_SLOTS}
 
-# Safe read-only raw query templates from docs/protocol.md
+# Safe read-only raw query templates from docs/protocol.md (msgid tuples translated on display)
 SAFE_RAW_TEMPLATES: tuple[tuple[str, str, str], ...] = (
-    ("Consultar Firmware (0x20 0x00)", "03 20 00", "Retorna versão do firmware nos bytes 3..5."),
-    ("Consultar Status (0x20 0x01)", "03 20 01", "Retorna byte de estado interno do controlador."),
-    ("Consultar Plataforma e Zonas (0x20 0x02)", "03 20 02", "Bytes 3..4 = Platform ID, byte 5 = zonas."),
-    ("Consultar Animações Salvas (0x20 0x03)", "03 20 03", "Bytes 3..4 = quantidade de animações gravadas."),
+    ("Query Firmware (0x20 0x00)", "03 20 00", "Returns firmware version in bytes 3..5."),
+    ("Query Status (0x20 0x01)", "03 20 01", "Returns controller internal state byte."),
+    ("Query Platform & Zones (0x20 0x02)", "03 20 02", "Bytes 3..4 = Platform ID, byte 5 = zone count."),
+    ("Query Stored Animations (0x20 0x03)", "03 20 03", "Bytes 3..4 = number of animations stored in flash."),
 )
 
 DANGEROUS_RAW_COMMANDS: dict[int, str] = {
-    0xFF: "ERASE FLASH (0xFF) — Apaga a memória flash do controlador AW-ELC!",
+    0xFF: "ERASE FLASH (0xFF) — Erases the AW-ELC controller internal flash memory!",
 }
 
 SYSTEMD_UNITS: tuple[str, ...] = (

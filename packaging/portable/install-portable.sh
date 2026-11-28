@@ -6,7 +6,7 @@
 set -e
 
 if [ "$(id -u)" -ne 0 ]; then
-    echo "Execute como root: sudo $0" >&2
+    echo "Please run as root: sudo $0" >&2
     exit 1
 fi
 
@@ -57,4 +57,4 @@ if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
     systemctl start g7kbd.service g7kbd-hotkey.service || true
 fi
 
-echo "G7 RGB Command Center (binário universal) instalado com sucesso em /usr/local/bin/g7kbd-ui"
+echo "G7 RGB Command Center (universal binary) successfully installed to /usr/local/bin/g7kbd-ui"

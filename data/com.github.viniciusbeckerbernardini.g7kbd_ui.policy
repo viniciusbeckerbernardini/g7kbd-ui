@@ -10,8 +10,10 @@
   <action id="com.github.viniciusbeckerbernardini.g7kbd_ui.manage">
     <description>Manage persistent Dell G-Series keyboard backlight settings and services</description>
     <description xml:lang="pt_BR">Gerenciar configurações persistentes e serviços do teclado RGB Dell G-Series</description>
+    <description xml:lang="es">Administrar configuraciones persistentes y servicios del teclado RGB Dell G-Series</description>
     <message>Authentication is required to update /etc/g7kbd.conf, Fn+F10 hotkey levels, or g7kbd systemd services.</message>
     <message xml:lang="pt_BR">Autenticação necessária para atualizar /etc/g7kbd.conf, os níveis do atalho Fn+F10 ou os serviços systemd do g7kbd.</message>
+    <message xml:lang="es">Se requiere autenticación para actualizar /etc/g7kbd.conf, los niveles del atajo Fn+F10 o los servicios systemd de g7kbd.</message>
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>
@@ -24,8 +26,10 @@
   <action id="com.github.viniciusbeckerbernardini.g7kbd_ui.manage_local">
     <description>Manage persistent Dell G-Series keyboard backlight settings (local install)</description>
     <description xml:lang="pt_BR">Gerenciar configurações persistentes do teclado RGB Dell G-Series (instalação local)</description>
+    <description xml:lang="es">Administrar configuraciones persistentes del teclado RGB Dell G-Series (instalación local)</description>
     <message>Authentication is required to update /etc/g7kbd.conf, Fn+F10 hotkey levels, or g7kbd systemd services.</message>
     <message xml:lang="pt_BR">Autenticação necessária para atualizar /etc/g7kbd.conf, os níveis do atalho Fn+F10 ou os serviços systemd do g7kbd.</message>
+    <message xml:lang="es">Se requiere autenticación para actualizar /etc/g7kbd.conf, los niveles del atajo Fn+F10 o los servicios systemd de g7kbd.</message>
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>
@@ -38,8 +42,10 @@
   <action id="com.github.viniciusbeckerbernardini.g7kbd_ui.manage_usrlib">
     <description>Manage persistent Dell G-Series keyboard backlight settings (usr/lib install)</description>
     <description xml:lang="pt_BR">Gerenciar configurações persistentes do teclado RGB Dell G-Series (instalação usr/lib)</description>
+    <description xml:lang="es">Administrar configuraciones persistentes del teclado RGB Dell G-Series (instalación usr/lib)</description>
     <message>Authentication is required to update /etc/g7kbd.conf, Fn+F10 hotkey levels, or g7kbd systemd services.</message>
     <message xml:lang="pt_BR">Autenticação necessária para atualizar /etc/g7kbd.conf, os níveis do atalho Fn+F10 ou os serviços systemd do g7kbd.</message>
+    <message xml:lang="es">Se requiere autenticación para actualizar /etc/g7kbd.conf, los niveles del atajo Fn+F10 o los servicios systemd de g7kbd.</message>
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>

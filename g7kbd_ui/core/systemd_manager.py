@@ -13,13 +13,14 @@ import time
 from pathlib import Path
 
 from g7kbd_ui.core.logger import AppLogManager
+from g7kbd_ui.i18n import tr
 from g7kbd_ui.models.constants import DEFAULT_HOTKEY_DIM_LEVELS, SYSTEMD_UNITS
 from g7kbd_ui.models.device import CliErrorKind, ExecutionResult, ServiceUnitStatus
 
 UNIT_DESCRIPTIONS: dict[str, str] = {
-    "g7kbd.service": "Aplica a configuração de iluminação (/etc/g7kbd.conf) na inicialização.",
-    "g7kbd-resume.service": "Reaplica a configuração do /etc/g7kbd.conf ao retornar de suspensão/hibernação.",
-    "g7kbd-hotkey.service": "Daemon que captura o atalho Fn+F10 e alterna os níveis de brilho.",
+    "g7kbd.service": "Applies keyboard lighting (/etc/g7kbd.conf) at boot.",
+    "g7kbd-resume.service": "Reapplies /etc/g7kbd.conf lighting after suspend/hibernate.",
+    "g7kbd-hotkey.service": "Daemon listening for Fn+F10 and cycling brightness levels.",
 }
 
 DIM_LEVELS_EXTRACT_RE = re.compile(r"^DIM_LEVELS\s*=\s*(\([^\n]*\))", re.MULTILINE)
@@ -136,7 +137,7 @@ class SystemdManager:
         return None
 
     def query_unit_status(self, unit_name: str) -> ServiceUnitStatus:
-        default_desc = UNIT_DESCRIPTIONS.get(unit_name, unit_name)
+        default_desc = tr(UNIT_DESCRIPTIONS.get(unit_name, unit_name))
         systemctl = shutil.which("systemctl")
         if not systemctl:
             return ServiceUnitStatus(name=unit_name, description=default_desc)
@@ -192,9 +193,8 @@ class SystemdManager:
         pkexec = self.pkexec_path()
         argv = self.build_pkexec_argv(helper_args)
         if not pkexec:
-            msg = (
-                "PolicyKit ('pkexec') não está disponível neste ambiente. "
-                "Instale o pacote 'pkexec' (polkitd) no Debian para elevar privilégios com segurança."
+            msg = tr(
+                "PolicyKit ('pkexec') is not available in this environment. Install polkit/pkexec to elevate privileges safely."
             )
             self.logger.error("Polkit", msg)
             return ExecutionResult(
@@ -208,7 +208,7 @@ class SystemdManager:
                 user_message=msg,
             )
 
-        self.logger.cmd("Polkit", f"Solicitando elevação via PolicyKit: {' '.join(argv)}")
+        self.logger.cmd("Polkit", f"Requesting PolicyKit elevation: {' '.join(argv)}")
         t0 = time.monotonic()
         try:
             proc = subprocess.run(
@@ -220,7 +220,7 @@ class SystemdManager:
             )
         except subprocess.TimeoutExpired:
             dt = (time.monotonic() - t0) * 1000.0
-            msg = "Tempo limite excedido aguardando autorização PolicyKit ou conclusão da ação administrativa."
+            msg = tr("Timed out waiting for PolicyKit authorization or administrative task completion.")
             self.logger.error("Polkit", msg)
             return ExecutionResult(
                 ok=False,
@@ -237,7 +237,7 @@ class SystemdManager:
         stdout = proc.stdout or ""
         stderr = proc.stderr or ""
         if proc.returncode == 0:
-            msg = "Operação administrativa concluída com sucesso."
+            msg = tr("Administrative operation completed successfully.")
             self.logger.info("Polkit", msg)
             return ExecutionResult(
                 ok=True,
@@ -250,7 +250,7 @@ class SystemdManager:
             )
 
         if proc.returncode == 126 or "dismissed" in stderr.lower():
-            msg = "Autorização administrativa cancelada pelo usuário."
+            msg = tr("Administrative authorization cancelled by user.")
             self.logger.warn("Polkit", msg)
             return ExecutionResult(
                 ok=False,
@@ -263,7 +263,11 @@ class SystemdManager:
                 user_message=msg,
             )
 
-        msg = stderr.strip() or stdout.strip() or f"Falha na operação privilegiada (código {proc.returncode})."
+        msg = (
+            stderr.strip()
+            or stdout.strip()
+            or tr("Privileged operation failed (exit code {code}).", code=proc.returncode)
+        )
         self.logger.error("Polkit", msg)
         return ExecutionResult(
             ok=False,
@@ -285,10 +289,10 @@ class SystemdManager:
         restart_service: bool = True,
     ) -> ExecutionResult:
         if len(dim_levels) < 2 or len(dim_levels) > 8:
-            raise ValueError("Configure entre 2 e 8 etapas para o ciclo Fn+F10.")
+            raise ValueError("Configure between 2 and 8 steps for the Fn+F10 cycle.")
         for val in dim_levels:
             if not (0 <= int(val) <= 100):
-                raise ValueError(f"Valor dim fora de 0..100: {val}")
+                raise ValueError(f"Dim value out of range 0..100: {val}")
 
         daemon_path = self.find_hotkey_daemon_path() or Path("/usr/local/bin/g7kbd-hotkeyd")
         csv_str = ",".join(str(int(v)) for v in dim_levels)

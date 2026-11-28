@@ -100,10 +100,10 @@ def test_global_flags_save_and_power_slots() -> None:
     slot_argv = CommandBuilder.build_set_args(cfg, slot=0x60)
     assert "--slot" in slot_argv and "0x60" in slot_argv
 
-    with pytest.raises(ValueError, match="--save e --slot"):
+    with pytest.raises(ValueError, match="--save and --slot"):
         CommandBuilder.build_set_args(cfg, save=True, slot=0x60)
 
-    with pytest.raises(ValueError, match="Slot de energia inválido"):
+    with pytest.raises(ValueError, match="Invalid power slot"):
         CommandBuilder.build_set_args(cfg, slot=0x99)
 
 
@@ -135,7 +135,7 @@ def test_raw_packet_validation_and_erase_flash_protection() -> None:
     assert CommandBuilder.build_raw_args("0x03, 0x20, 0x00") == ["raw", "03", "20", "00"]
     assert CommandBuilder.build_raw_args("032001") == ["raw", "03", "20", "01"]
 
-    with pytest.raises(ValueError, match="primeiro byte"):
+    with pytest.raises(ValueError, match="First byte"):
         CommandBuilder.build_raw_args("01 20 00")
 
     with pytest.raises(DangerousCommandError, match="0xFF"):

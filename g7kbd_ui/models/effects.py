@@ -32,7 +32,7 @@ def normalize_hex_color(value: str) -> str:
         return NAMED_COLORS[cleaned].upper()
     if HEX_COLOR_RE.match(cleaned):
         return cleaned.upper()
-    raise ValueError(f"Cor inválida: {value!r}. Use nome suportado ou código hexadecimal RRGGBB.")
+    raise ValueError(f"Invalid color: {value!r}. Use a supported color name or RRGGBB hex code.")
 
 
 def hex_to_rgb_tuple(hex_color: str) -> tuple[int, int, int]:
@@ -43,7 +43,7 @@ def hex_to_rgb_tuple(hex_color: str) -> tuple[int, int, int]:
 def rgb_tuple_to_hex(r: int, g: int, b: int) -> str:
     for ch in (r, g, b):
         if not (0 <= int(ch) <= 255):
-            raise ValueError(f"Componente RGB fora do intervalo 0..255: {(r, g, b)}")
+            raise ValueError(f"RGB component out of range 0..255: {(r, g, b)}")
     return f"{int(r):02X}{int(g):02X}{int(b):02X}"
 
 
@@ -69,11 +69,11 @@ class TimingDefaults:
     def validate(self) -> None:
         if not (MIN_PERIOD_MS <= int(self.period_ms) <= MAX_PERIOD_MS):
             raise ValueError(
-                f"Period deve estar entre {MIN_PERIOD_MS} e {MAX_PERIOD_MS} ms (recebido: {self.period_ms})."
+                f"Period must be between {MIN_PERIOD_MS} and {MAX_PERIOD_MS} ms (got {self.period_ms})."
             )
         if not (MIN_TEMPO <= int(self.tempo) <= MAX_TEMPO):
             raise ValueError(
-                f"Tempo deve estar entre {MIN_TEMPO} e {MAX_TEMPO} (recebido: {self.tempo})."
+                f"Tempo must be between {MIN_TEMPO} and {MAX_TEMPO} (got {self.tempo})."
             )
 
     def to_dict(self) -> dict[str, int]:
@@ -101,7 +101,7 @@ class EffectStep:
     def __post_init__(self) -> None:
         canonical = EFFECT_ALIAS_MAP.get(self.effect.strip().lower())
         if not canonical:
-            raise ValueError(f"Efeito desconhecido: {self.effect!r}")
+            raise ValueError(f"Unknown effect: {self.effect!r}")
         self.effect = canonical
         defn = EFFECT_DEFINITIONS[self.effect]
         normalized = [normalize_hex_color(c) for c in self.colors]
@@ -125,18 +125,18 @@ class EffectStep:
         defn = self.definition
         if len(self.colors) != defn.color_count:
             raise ValueError(
-                f"O efeito {self.effect!r} requer exatamente {defn.color_count} cor(es)."
+                f"Effect {self.effect!r} requires exactly {defn.color_count} color(s)."
             )
         for c in self.colors:
             normalize_hex_color(c)
         if defn.supports_timing:
             if not (MIN_PERIOD_MS <= self.period_ms <= MAX_PERIOD_MS):
                 raise ValueError(
-                    f"Período inválido ({self.period_ms} ms). Limites: {MIN_PERIOD_MS}..{MAX_PERIOD_MS} ms."
+                    f"Invalid period ({self.period_ms} ms). Limits: {MIN_PERIOD_MS}..{MAX_PERIOD_MS} ms."
                 )
             if not (MIN_TEMPO <= self.tempo <= MAX_TEMPO):
                 raise ValueError(
-                    f"Velocidade/tempo inválido ({self.tempo}). Limites: {MIN_TEMPO}..{MAX_TEMPO}."
+                    f"Invalid speed/tempo ({self.tempo}). Limits: {MIN_TEMPO}..{MAX_TEMPO}."
                 )
 
     def clone(self) -> EffectStep:
@@ -182,14 +182,14 @@ class ZoneConfig:
 
     def validate(self) -> None:
         if not self.steps:
-            raise ValueError(f"A zona {self.zone_index} precisa ter pelo menos 1 efeito.")
+            raise ValueError(f"Zone {self.zone_index} must have at least 1 effect.")
         for step in self.steps:
             step.validate()
         total = self.total_hardware_actions
         if total > MAX_ACTIONS_PER_ZONE:
             raise ValueError(
-                f"A zona {self.zone_index} excede o limite do controlador AW-ELC: "
-                f"{total} ações configuradas (máximo suportado: {MAX_ACTIONS_PER_ZONE} ações por zona)."
+                f"Zone {self.zone_index} exceeds the AW-ELC controller limit: "
+                f"{total} actions configured (maximum supported: {MAX_ACTIONS_PER_ZONE} actions per zone)."
             )
 
     def signature(self) -> tuple[Any, ...]:
@@ -241,10 +241,10 @@ class KeyboardLightingConfig:
         self.defaults.validate()
         target = active_zones if active_zones is not None else set(self.zones.keys())
         if not target:
-            raise ValueError("Nenhuma zona selecionada para aplicar a configuração.")
+            raise ValueError("No zones selected to apply the configuration.")
         for z in sorted(target):
             if z not in self.zones:
-                raise ValueError(f"Zona {z} ausente na configuração.")
+                raise ValueError(f"Zone {z} missing from configuration.")
             self.zones[z].validate()
 
     def clone(self) -> KeyboardLightingConfig:
@@ -256,8 +256,10 @@ class KeyboardLightingConfig:
 
     def summary_label(self) -> str:
         """Human-readable concise summary for Dashboard and Presets."""
+        from g7kbd_ui.i18n import tr
+
         if not self.zones:
-            return "Não configurado"
+            return tr("Not configured")
         sigs = {cfg.signature() for cfg in self.zones.values()}
         if len(sigs) == 1:
             first = next(iter(self.zones.values()))
@@ -266,10 +268,10 @@ class KeyboardLightingConfig:
                 defn = step.definition
                 if step.colors:
                     colors_txt = " → ".join(f"#{c}" for c in step.colors)
-                    return f"{defn.label_pt} ({colors_txt})"
-                return defn.label_pt
-            return f"Sequência encadeada ({len(first.steps)} etapas)"
-        return "Configuração personalizada por zona"
+                    return f"{defn.label} ({colors_txt})"
+                return defn.label
+            return tr("Chained sequence ({count} steps)", count=len(first.steps))
+        return tr("Custom per-zone configuration")
 
     def to_dict(self) -> dict[str, Any]:
         data: dict[str, Any] = {

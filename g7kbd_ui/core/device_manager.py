@@ -27,11 +27,13 @@ class DeviceManager:
     """Discovers AW-ELC hidraw devices, queries controller info, and tracks applied session state."""
 
     def __init__(self, runner: G7KbdRunner, sysfs_root: str = "/sys/class/hidraw") -> None:
+        from g7kbd_ui.i18n import tr
+
         self.runner = runner
         self.sysfs_root = sysfs_root
         self.connection_state: ConnectionState = ConnectionState.DISCONNECTED
         self.device_info: DeviceInfo | None = None
-        self.last_error_message: str = "Ainda não verificado."
+        self.last_error_message: str = tr("Not checked yet.")
 
         # Controller hardware is write-only for active colors/brightness (docs/findings.md),
         # so we track what was applied in this session separately from boot config.
@@ -131,13 +133,17 @@ class DeviceManager:
             info = self.parse_status_output(res.stdout, simulated=res.simulated)
             self.device_info = info
             if res.simulated:
+                from g7kbd_ui.i18n import tr
+
                 self.connection_state = ConnectionState.MOCK_DEV_MODE
-                self.last_error_message = (
-                    "Modo de Desenvolvimento (Mock/Dry-Run) ativo — sem controlador físico conectado."
+                self.last_error_message = tr(
+                    "Development Simulation (Mock/Dry-Run) active — no physical controller connected."
                 )
             else:
+                from g7kbd_ui.i18n import tr
+
                 self.connection_state = ConnectionState.CONNECTED
-                self.last_error_message = "Controlador AW-ELC conectado e pronto."
+                self.last_error_message = tr("AW-ELC controller connected and ready.")
             return self.connection_state, self.device_info, res
 
         self.device_info = None

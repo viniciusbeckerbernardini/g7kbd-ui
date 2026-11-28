@@ -21,6 +21,7 @@ from PyQt6.QtWidgets import (
 
 from g7kbd_ui.core.command_builder import CommandBuilder
 from g7kbd_ui.core.controller import AppController
+from g7kbd_ui.i18n import tr
 from g7kbd_ui.models.constants import EFFECT_DEFINITIONS, MAX_ACTIONS_PER_ZONE
 from g7kbd_ui.models.effects import EffectStep
 from g7kbd_ui.ui.widgets.color_picker import ColorPickerWidget
@@ -59,7 +60,7 @@ class ChainingView(QWidget):
         cap_lay.setSpacing(8)
 
         h_row = QHBoxLayout()
-        lbl_title = QLabel("Construtor de Animações Encadeadas (Chaining '+')")
+        lbl_title = QLabel(tr("Chained Animation Builder ('+' Chaining)"))
         lbl_title.setObjectName("CardTitle")
         h_row.addWidget(lbl_title)
         h_row.addStretch()
@@ -70,16 +71,16 @@ class ChainingView(QWidget):
         cap_lay.addLayout(h_row)
 
         lbl_info = QLabel(
-            "Crie sequências cíclicas de efeitos para as zonas selecionadas. "
-            "O controlador AW-ELC suporta até ~7 ações internas por zona "
-            "(Solid/Pulse/Off = 1 ação; Morph/Breathe = 2 ações; Spectrum/Rainbow = 7 ações)."
+            tr(
+                "Build looping multi-step effect sequences for selected zones. The AW-ELC controller supports up to ~7 internal actions per zone (Solid/Pulse/Off = 1 action; Morph/Breathe = 2 actions; Spectrum/Rainbow = 7 actions)."
+            )
         )
         lbl_info.setObjectName("MutedLabel")
         lbl_info.setWordWrap(True)
         cap_lay.addWidget(lbl_info)
 
         meter_row = QHBoxLayout()
-        lbl_m = QLabel("Capacidade da Zona:")
+        lbl_m = QLabel(tr("Zone Capacity:"))
         lbl_m.setObjectName("MutedLabel")
         meter_row.addWidget(lbl_m)
 
@@ -87,7 +88,7 @@ class ChainingView(QWidget):
         self.bar_actions.setRange(0, MAX_ACTIONS_PER_ZONE)
         meter_row.addWidget(self.bar_actions, 1)
 
-        self.lbl_action_count = QLabel(f"1 / {MAX_ACTIONS_PER_ZONE} ações")
+        self.lbl_action_count = QLabel(tr("{used} / {max_a} actions", used=1, max_a=MAX_ACTIONS_PER_ZONE))
         self.lbl_action_count.setObjectName("MutedLabel")
         meter_row.addWidget(self.lbl_action_count)
         cap_lay.addLayout(meter_row)
@@ -104,7 +105,7 @@ class ChainingView(QWidget):
         l_lay.setContentsMargins(14, 12, 14, 12)
         l_lay.setSpacing(8)
 
-        lbl_seq = QLabel("Etapas da Sequência (em loop)")
+        lbl_seq = QLabel(tr("Sequence Steps (looping)"))
         lbl_seq.setObjectName("CardTitle")
         l_lay.addWidget(lbl_seq)
 
@@ -117,27 +118,27 @@ class ChainingView(QWidget):
         self.combo_new_effect = QComboBox()
         for eff_key, defn in EFFECT_DEFINITIONS.items():
             self.combo_new_effect.addItem(
-                f"{defn.label_pt} ({defn.hardware_actions} aç.)",
+                tr("{label} ({count} act.)", label=defn.label, count=defn.hardware_actions),
                 userData=eff_key,
             )
         add_row.addWidget(self.combo_new_effect, 1)
 
-        btn_add = QPushButton("+ Adicionar Etapa")
+        btn_add = QPushButton(tr("+ Add Step"))
         btn_add.setObjectName("PrimaryButton")
         btn_add.clicked.connect(self._on_add_step)
         add_row.addWidget(btn_add)
         l_lay.addLayout(add_row)
 
         ord_row = QHBoxLayout()
-        btn_up = QPushButton("↑ Subir")
+        btn_up = QPushButton(tr("↑ Move Up"))
         btn_up.clicked.connect(lambda: self._move_step(-1))
         ord_row.addWidget(btn_up)
 
-        btn_down = QPushButton("↓ Descer")
+        btn_down = QPushButton(tr("↓ Move Down"))
         btn_down.clicked.connect(lambda: self._move_step(1))
         ord_row.addWidget(btn_down)
 
-        btn_remove = QPushButton("✕ Remover")
+        btn_remove = QPushButton(tr("✕ Remove"))
         btn_remove.setObjectName("DangerButton")
         btn_remove.clicked.connect(self._on_remove_step)
         ord_row.addWidget(btn_remove)
@@ -153,19 +154,19 @@ class ChainingView(QWidget):
         e_lay.setSpacing(10)
 
         top_edit = QHBoxLayout()
-        self.lbl_step_header = QLabel("Configurar Etapa Selecionada")
+        self.lbl_step_header = QLabel(tr("Configure Selected Step"))
         self.lbl_step_header.setObjectName("CardTitle")
         top_edit.addWidget(self.lbl_step_header)
         top_edit.addStretch()
 
-        lbl_eff = QLabel("Efeito:")
+        lbl_eff = QLabel(tr("Effect:"))
         lbl_eff.setObjectName("MutedLabel")
         top_edit.addWidget(lbl_eff)
 
         self.combo_step_effect = QComboBox()
         for eff_key, defn in EFFECT_DEFINITIONS.items():
             self.combo_step_effect.addItem(
-                f"{defn.label_pt} ({defn.hardware_actions} aç.)",
+                tr("{label} ({count} act.)", label=defn.label, count=defn.hardware_actions),
                 userData=eff_key,
             )
         self.combo_step_effect.currentIndexChanged.connect(self._on_step_effect_changed)
@@ -174,20 +175,26 @@ class ChainingView(QWidget):
 
         pick_row = QHBoxLayout()
         pick_row.setSpacing(10)
-        self.step_picker_1 = ColorPickerWidget("Cor 1", "FF0000", self.controller.preset_mgr.recent_colors)
+        self.step_picker_1 = ColorPickerWidget(
+            tr("Color 1"), "FF0000", self.controller.preset_mgr.recent_colors
+        )
         self.step_picker_1.color_changed.connect(self._on_step_params_edited)
         pick_row.addWidget(self.step_picker_1, 1)
 
-        self.step_picker_2 = ColorPickerWidget("Cor 2", "0000FF", self.controller.preset_mgr.recent_colors)
+        self.step_picker_2 = ColorPickerWidget(
+            tr("Color 2"), "0000FF", self.controller.preset_mgr.recent_colors
+        )
         self.step_picker_2.color_changed.connect(self._on_step_params_edited)
         pick_row.addWidget(self.step_picker_2, 1)
         e_lay.addLayout(pick_row)
 
-        self.step_timing = TimingControlsWidget("Temporização desta Etapa")
+        self.step_timing = TimingControlsWidget(tr("Step Timing"))
         self.step_timing.timing_changed.connect(lambda _p, _t: self._on_step_params_edited())
         e_lay.addWidget(self.step_timing)
 
-        self.lbl_step_no_params = QLabel("Esta etapa não requer seleção de cores ou temporização.")
+        self.lbl_step_no_params = QLabel(
+            tr("This step does not require color selection or timing parameters.")
+        )
         self.lbl_step_no_params.setObjectName("MutedLabel")
         e_lay.addWidget(self.lbl_step_no_params)
         e_lay.addStretch()
@@ -203,7 +210,7 @@ class ChainingView(QWidget):
         f_lay.setSpacing(8)
 
         syn_row = QHBoxLayout()
-        lbl_syn = QLabel("Sintaxe de encadeamento gerada:")
+        lbl_syn = QLabel(tr("Generated chaining syntax:"))
         lbl_syn.setObjectName("MutedLabel")
         syn_row.addWidget(lbl_syn)
 
@@ -215,11 +222,11 @@ class ChainingView(QWidget):
 
         btn_row = QHBoxLayout()
         btn_row.addStretch()
-        btn_sel = QPushButton("Aplicar Sequência às Zonas Selecionadas")
+        btn_sel = QPushButton(tr("Apply Sequence to Selected Zones"))
         btn_sel.clicked.connect(self.request_apply_selected.emit)
         btn_row.addWidget(btn_sel)
 
-        btn_all = QPushButton("Aplicar Configuração Completa")
+        btn_all = QPushButton(tr("Apply Full Configuration"))
         btn_all.setObjectName("PrimaryButton")
         btn_all.clicked.connect(self.request_apply_all.emit)
         btn_row.addWidget(btn_all)
@@ -235,7 +242,9 @@ class ChainingView(QWidget):
         return sum(s.hardware_action_count for s in self._steps)
 
     def load_from_selected_zone(self) -> None:
-        self.lbl_zone_scope.setText(f"Zona alvo: {self.controller.zone_mgr.selection_summary_pt()}")
+        self.lbl_zone_scope.setText(
+            tr("Target zone: {summary}", summary=self.controller.zone_mgr.selection_summary())
+        )
         zcfg = self.controller.zone_mgr.representative_zone_config(self.controller.working_config)
         self._steps = [s.clone() for s in zcfg.steps]
         if not self._steps:
@@ -245,9 +254,20 @@ class ChainingView(QWidget):
     def _format_step_item(self, idx: int, step: EffectStep) -> str:
         defn = step.definition
         cols = " → ".join(f"#{c}" for c in step.colors)
-        timing = f" | {step.period_ms}ms, vel {step.tempo}" if defn.supports_timing else ""
+        timing = (
+            tr(" | {period}ms, tempo {tempo}", period=step.period_ms, tempo=step.tempo)
+            if defn.supports_timing
+            else ""
+        )
         col_part = f" [{cols}]" if cols else ""
-        return f"{idx + 1}. {defn.label_pt}{col_part}{timing}  ({step.hardware_action_count} aç.)"
+        return tr(
+            "{idx}. {label}{col_part}{timing}  ({count} act.)",
+            idx=idx + 1,
+            label=defn.label,
+            col_part=col_part,
+            timing=timing,
+            count=step.hardware_action_count,
+        )
 
     def _rebuild_list(self, select_index: int = 0) -> None:
         self.list_steps.blockSignals(True)
@@ -265,7 +285,9 @@ class ChainingView(QWidget):
     def _refresh_meter_and_syntax(self) -> None:
         used = self._used_actions()
         self.bar_actions.setValue(min(MAX_ACTIONS_PER_ZONE, used))
-        self.lbl_action_count.setText(f"{used} / {MAX_ACTIONS_PER_ZONE} ações usadas")
+        self.lbl_action_count.setText(
+            tr("{used} / {max_a} actions used", used=used, max_a=MAX_ACTIONS_PER_ZONE)
+        )
 
         try:
             argv = CommandBuilder.build_set_args(
@@ -291,7 +313,7 @@ class ChainingView(QWidget):
         step = self._steps[row]
         self._loading_step = True
         try:
-            self.lbl_step_header.setText(f"Editando Etapa #{row + 1}")
+            self.lbl_step_header.setText(tr("Editing Step #{num}", num=row + 1))
             idx = self.combo_step_effect.findData(step.effect)
             if idx >= 0:
                 self.combo_step_effect.setCurrentIndex(idx)
@@ -310,12 +332,12 @@ class ChainingView(QWidget):
             self.step_picker_1.hide()
             self.step_picker_2.hide()
         elif defn.color_count == 1:
-            self.step_picker_1.set_title("Cor da Etapa")
+            self.step_picker_1.set_title(tr("Step Color"))
             self.step_picker_1.show()
             self.step_picker_2.hide()
         else:
-            self.step_picker_1.set_title("Cor Inicial")
-            self.step_picker_2.set_title("Cor Final")
+            self.step_picker_1.set_title(tr("Start Color"))
+            self.step_picker_2.set_title(tr("End Color"))
             self.step_picker_1.show()
             self.step_picker_2.show()
 
@@ -329,10 +351,14 @@ class ChainingView(QWidget):
         if used + defn.hardware_actions > MAX_ACTIONS_PER_ZONE:
             QMessageBox.warning(
                 self,
-                "Limite de Ações por Zona Atingido",
-                f"Não é possível adicionar '{defn.label_pt}' ({defn.hardware_actions} ação(ões)): "
-                f"a sequência atingiria {used + defn.hardware_actions} ações, excedendo o limite de "
-                f"{MAX_ACTIONS_PER_ZONE} ações por zona suportado pelo controlador AW-ELC.",
+                tr("Zone Action Limit Reached"),
+                tr(
+                    "Cannot add '{label}' ({act} action(s)): sequence would reach {total} actions, exceeding the {max_a}-action per-zone AW-ELC hardware limit.",
+                    label=defn.label,
+                    act=defn.hardware_actions,
+                    total=used + defn.hardware_actions,
+                    max_a=MAX_ACTIONS_PER_ZONE,
+                ),
             )
             return
 
@@ -346,8 +372,8 @@ class ChainingView(QWidget):
         if len(self._steps) <= 1:
             QMessageBox.information(
                 self,
-                "Etapa Mínima",
-                "A zona precisa manter pelo menos 1 etapa na sequência.",
+                tr("Minimum Step Required"),
+                tr("A zone must keep at least 1 step in its sequence."),
             )
             return
         if 0 <= row < len(self._steps):
@@ -378,9 +404,12 @@ class ChainingView(QWidget):
         if other_actions + new_defn.hardware_actions > MAX_ACTIONS_PER_ZONE:
             QMessageBox.warning(
                 self,
-                "Limite de Ações Excedido",
-                f"Alterar esta etapa para '{new_defn.label_pt}' excederia o limite de "
-                f"{MAX_ACTIONS_PER_ZONE} ações por zona.",
+                tr("Action Limit Exceeded"),
+                tr(
+                    "Changing this step to '{label}' would exceed the {max_a}-action per-zone limit.",
+                    label=new_defn.label,
+                    max_a=MAX_ACTIONS_PER_ZONE,
+                ),
             )
             # Revert combo selection
             self._loading_step = True

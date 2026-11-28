@@ -46,7 +46,7 @@ class ZoneManager:
             self._selection_mode = "all"
             return self.selected_zones
         if key not in ZONE_GROUPS:
-            raise ValueError(f"Grupo de zonas inválido: {group_name!r}")
+            raise ValueError(f"Invalid zone group: {group_name!r}")
         indices = {z for z in ZONE_GROUPS[key] if z < self._zone_count}
         if not indices:
             indices = {0}
@@ -56,7 +56,7 @@ class ZoneManager:
 
     def select_single_zone(self, zone_index: int) -> set[int]:
         if not (0 <= zone_index < self._zone_count):
-            raise ValueError(f"Índice de zona fora do intervalo 0..{self._zone_count - 1}: {zone_index}")
+            raise ValueError(f"Zone index out of range 0..{self._zone_count - 1}: {zone_index}")
         self._selected_zones = {zone_index}
         if zone_index < len(ZONES_4):
             self._selection_mode = ZONES_4[zone_index].cli_name
@@ -66,7 +66,7 @@ class ZoneManager:
 
     def toggle_zone(self, zone_index: int) -> set[int]:
         if not (0 <= zone_index < self._zone_count):
-            raise ValueError(f"Índice de zona fora do intervalo 0..{self._zone_count - 1}: {zone_index}")
+            raise ValueError(f"Zone index out of range 0..{self._zone_count - 1}: {zone_index}")
         if zone_index in self._selected_zones and len(self._selected_zones) > 1:
             self._selected_zones.remove(zone_index)
         else:
@@ -77,7 +77,7 @@ class ZoneManager:
     def set_selected_zones(self, indices: set[int] | list[int]) -> set[int]:
         cleaned = {int(i) for i in indices if 0 <= int(i) < self._zone_count}
         if not cleaned:
-            raise ValueError("Pelo menos uma zona deve permanecer selecionada.")
+            raise ValueError("At least one zone must remain selected.")
         self._selected_zones = cleaned
         self._refresh_mode_label()
         return self.selected_zones
@@ -96,20 +96,25 @@ class ZoneManager:
         else:
             self._selection_mode = "custom"
 
-    def selection_summary_pt(self) -> str:
+    def selection_summary(self) -> str:
+        from g7kbd_ui.i18n import tr
+
         if self._selection_mode == "all":
-            return "Teclado Completo (Todas as Zonas)"
+            return tr("Full Keyboard (All Zones)")
         if self._selection_mode == "kb":
-            return "Teclado Principal (kb: Esquerda + Central + Direita)"
+            return tr("Main Keyboard (kb: Left + Middle + Right)")
         if self._selection_mode == "numpad":
-            return "Apenas Numpad"
+            return tr("Numpad Only")
         names = []
         for idx in sorted(self._selected_zones):
             if idx < len(ZONES_4):
                 names.append(ZONES_4[idx].short_label)
             else:
-                names.append(f"Zona {idx}")
+                names.append(tr("Zone {idx}", idx=idx))
         return " + ".join(names)
+
+    def selection_summary_pt(self) -> str:
+        return self.selection_summary()
 
     def apply_steps_to_selected(
         self,

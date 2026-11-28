@@ -26,7 +26,7 @@ elif [[ -x "$ROOT_DIR/.venv-build/bin/pyinstaller" ]]; then
 elif command -v pyinstaller >/dev/null 2>&1; then
     PYINSTALLER_CMD="$(command -v pyinstaller)"
 else
-    echo "PyInstaller não encontrado localmente; preparando ambiente isolado de build (.venv-build)..."
+    echo "PyInstaller not found locally; preparing isolated build environment (.venv-build)..."
     if command -v uv >/dev/null 2>&1; then
         uv venv "$ROOT_DIR/.venv-build"
         uv pip install --python "$ROOT_DIR/.venv-build/bin/python" "PyQt6>=6.4" "pyinstaller>=6.0"
@@ -36,13 +36,13 @@ else
         "$ROOT_DIR/.venv-build/bin/pip" install "PyQt6>=6.4" "pyinstaller>=6.0"
         PYINSTALLER_CMD="$ROOT_DIR/.venv-build/bin/pyinstaller"
     else
-        echo "Erro: não foi possível criar virtualenv para o PyInstaller." >&2
-        echo "Instale python3-venv + pip (ex.: sudo apt install python3-venv python3-pip) ou uv." >&2
+        echo "Error: failed to create virtualenv for PyInstaller." >&2
+        echo "Install python3-venv + pip (e.g. sudo apt install python3-venv python3-pip) or uv." >&2
         exit 1
     fi
 fi
 
-echo "Compilando executável Linux standalone (arquitetura: ${ARCH})..."
+echo "Building standalone Linux executable (arch: ${ARCH})..."
 "$PYINSTALLER_CMD" \
     --noconfirm \
     --clean \
@@ -52,4 +52,4 @@ echo "Compilando executável Linux standalone (arquitetura: ${ARCH})..."
 
 chmod 755 "$OUT_BIN"
 SIZE_HUMAN="$(du -h "$OUT_BIN" | awk '{print $1}')"
-echo "Executável standalone gerado com sucesso: $OUT_BIN ($SIZE_HUMAN)"
+echo "Standalone executable successfully created: $OUT_BIN ($SIZE_HUMAN)"

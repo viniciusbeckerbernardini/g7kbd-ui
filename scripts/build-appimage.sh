@@ -78,7 +78,7 @@ else
     if [[ ! -x "$CACHE_TOOL" ]]; then
         mkdir -p "$(dirname "$CACHE_TOOL")"
         URL="https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${ARCH}.AppImage"
-        echo "Baixando appimagetool (${ARCH}) para empacotar o AppImage..."
+        echo "Downloading appimagetool (${ARCH}) to package AppImage..."
         if command -v curl >/dev/null 2>&1; then
             curl -fsSL "$URL" -o "$CACHE_TOOL.tmp" && mv "$CACHE_TOOL.tmp" "$CACHE_TOOL" && chmod +x "$CACHE_TOOL" || rm -f "$CACHE_TOOL.tmp"
         elif command -v wget >/dev/null 2>&1; then
@@ -91,7 +91,7 @@ else
 fi
 
 if [[ -z "$APPIMAGETOOL_CMD" ]]; then
-    echo "Aviso: appimagetool indisponível (offline ou não instalado). AppDir preparado em: $APPDIR" >&2
+    echo "Warning: appimagetool unavailable (offline or not installed). AppDir staged at: $APPDIR" >&2
     exit 2
 fi
 
@@ -103,4 +103,4 @@ fi
 
 chmod 755 "$OUT_APPIMAGE"
 SIZE_HUMAN="$(du -h "$OUT_APPIMAGE" | awk '{print $1}')"
-echo "AppImage gerado com sucesso: $OUT_APPIMAGE ($SIZE_HUMAN)"
+echo "AppImage successfully created: $OUT_APPIMAGE ($SIZE_HUMAN)"

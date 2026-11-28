@@ -4,6 +4,7 @@
   <name>G7 RGB Command Center</name>
   <summary>Graphical RGB backlight control for Dell G-Series keyboards</summary>
   <summary xml:lang="pt_BR">Controle gráfico completo de iluminação RGB para teclados Dell G-Series</summary>
+  <summary xml:lang="es">Control gráfico completo de iluminación RGB para teclados Dell G-Series</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-or-later</project_license>
   <developer id="com.github.viniciusbeckerbernardini">
@@ -11,12 +12,36 @@
   </developer>
   <description>
     <p>
-      Desktop application for controlling the 4-zone RGB keyboard backlight (Alienware AW-ELC
-      187c:0550 / 187c:0551) on Dell G-Series laptops on Linux, built on top of g7kbd.
+      Native Qt 6 desktop application for controlling the 4-zone RGB keyboard backlight
+      (Alienware AW-ELC 187c:0550 / 187c:0551) on Dell G-Series laptops on Linux, built on top of g7kbd.
+    </p>
+    <p>
+      Features live 4-zone keyboard visualization, solid/pulse/morph/breathe/spectrum/rainbow effects,
+      multi-step chained animations, intuitive brightness and Fn+F10 hotkey cycle configuration,
+      JSON presets, systemd persistence, power-state flash slot programming, and PolicyKit rootless integration.
     </p>
   </description>
   <launchable type="desktop-id">g7kbd-ui.desktop</launchable>
   <url type="homepage">https://github.com/viniciusbeckerbernardini/g7kbd-ui</url>
+  <url type="bugtracker">https://github.com/viniciusbeckerbernardini/g7kbd-ui/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Dashboard with live 4-zone RGB keyboard preview and AW-ELC hardware telemetry</caption>
+      <image>https://raw.githubusercontent.com/viniciusbeckerbernardini/g7kbd-ui/main/docs/screenshots/dashboard.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Per-zone RGB effects studio with dual-color Morph HSV pickers</caption>
+      <image>https://raw.githubusercontent.com/viniciusbeckerbernardini/g7kbd-ui/main/docs/screenshots/lighting-effects.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Chained multi-step animation builder with 7-action hardware capacity meter</caption>
+      <image>https://raw.githubusercontent.com/viniciusbeckerbernardini/g7kbd-ui/main/docs/screenshots/chained-animations.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Built-in and custom presets library with 4-zone RGB mini-previews</caption>
+      <image>https://raw.githubusercontent.com/viniciusbeckerbernardini/g7kbd-ui/main/docs/screenshots/presets-library.png</image>
+    </screenshot>
+  </screenshots>
   <provides>
     <binary>g7kbd-ui</binary>
     <binary>g7kbd</binary>

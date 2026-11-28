@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from g7kbd_ui.i18n import tr
 from g7kbd_ui.models.constants import NAMED_COLORS
 from g7kbd_ui.models.effects import hex_to_rgb_tuple, normalize_hex_color, rgb_tuple_to_hex
 
@@ -113,7 +114,7 @@ class ColorPickerWidget(QFrame):
 
     def __init__(
         self,
-        title: str = "Cor",
+        title: str | None = None,
         initial_hex: str = "00BFFF",
         recent_colors: list[str] | None = None,
         parent: QWidget | None = None,
@@ -129,7 +130,7 @@ class ColorPickerWidget(QFrame):
 
         # Header row: Title + Current swatch + Hex field + Dialog button
         header = QHBoxLayout()
-        self.lbl_title = QLabel(title)
+        self.lbl_title = QLabel(title if title is not None else tr("Color"))
         self.lbl_title.setObjectName("CardTitle")
         header.addWidget(self.lbl_title)
         header.addStretch()
@@ -150,8 +151,8 @@ class ColorPickerWidget(QFrame):
         self.edit_hex.editingFinished.connect(lambda: self.color_committed.emit(self._hex))
         header.addWidget(self.edit_hex)
 
-        btn_dialog = QPushButton("Seletor…")
-        btn_dialog.setToolTip("Abrir diálogo completo de cores do sistema")
+        btn_dialog = QPushButton(tr("Picker…"))
+        btn_dialog.setToolTip(tr("Open full system color dialog"))
         btn_dialog.clicked.connect(self._open_color_dialog)
         header.addWidget(btn_dialog)
         root.addLayout(header)
@@ -162,7 +163,7 @@ class ColorPickerWidget(QFrame):
         root.addWidget(self.hs_canvas)
 
         val_row = QHBoxLayout()
-        lbl_v = QLabel("Intensidade:")
+        lbl_v = QLabel(tr("Intensity:"))
         lbl_v.setObjectName("MutedLabel")
         val_row.addWidget(lbl_v)
         self.slider_val = QSlider(Qt.Orientation.Horizontal)
@@ -183,7 +184,7 @@ class ColorPickerWidget(QFrame):
         root.addLayout(rgb_row)
 
         # Predefined g7kbd named colors
-        lbl_presets = QLabel("Cores predefinidas (g7kbd):")
+        lbl_presets = QLabel(tr("Built-in colors (g7kbd):"))
         lbl_presets.setObjectName("MutedLabel")
         root.addWidget(lbl_presets)
 
@@ -195,7 +196,7 @@ class ColorPickerWidget(QFrame):
         root.addLayout(preset_grid)
 
         # Recent colors history
-        lbl_rec = QLabel("Histórico recente:")
+        lbl_rec = QLabel(tr("Recent history:"))
         lbl_rec.setObjectName("MutedLabel")
         root.addWidget(lbl_rec)
 
@@ -239,7 +240,7 @@ class ColorPickerWidget(QFrame):
                 norm = normalize_hex_color(hx)
             except ValueError:
                 continue
-            self.recent_row.addWidget(self._create_swatch_button(norm, f"Recente #{norm}"))
+            self.recent_row.addWidget(self._create_swatch_button(norm, tr("Recent #{hex}", hex=norm)))
         self.recent_row.addStretch()
 
     def set_title(self, title: str) -> None:
@@ -318,7 +319,7 @@ class ColorPickerWidget(QFrame):
 
     def _open_color_dialog(self) -> None:
         r, g, b = hex_to_rgb_tuple(self._hex)
-        chosen = QColorDialog.getColor(QColor(r, g, b), self, "Selecionar Cor RGB")
+        chosen = QColorDialog.getColor(QColor(r, g, b), self, tr("Select RGB Color"))
         if chosen.isValid():
             hx = rgb_tuple_to_hex(chosen.red(), chosen.green(), chosen.blue())
             self.set_hex_color(hx, emit=True)

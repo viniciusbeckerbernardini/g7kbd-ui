@@ -29,6 +29,7 @@ from PyQt6.QtWidgets import (
 
 from g7kbd_ui.core.effects_manager import EffectManager
 from g7kbd_ui.core.zones import ZoneManager
+from g7kbd_ui.i18n import tr
 from g7kbd_ui.models.constants import EFFECT_DEFINITIONS, ZONES_4
 from g7kbd_ui.models.effects import KeyboardLightingConfig, ZoneConfig
 
@@ -101,7 +102,7 @@ class KeyboardDeckCanvas(QWidget):
         if not zcfg.steps:
             return "Off"
         if len(zcfg.steps) > 1:
-            return f"Chain ({len(zcfg.steps)} etapas)"
+            return tr("Chain ({count} steps)", count=len(zcfg.steps))
         eff = zcfg.steps[0].effect
         short_map = {
             "color": "Solid",
@@ -297,7 +298,7 @@ class KeyboardVisualizerWidget(QFrame):
 
         # Header row: Title + Active selection summary + Hint
         top_row = QHBoxLayout()
-        title = QLabel("Visualização em Tempo Real — Teclado Dell G-Series (4 Zonas RGB)")
+        title = QLabel(tr("Live Preview — Dell G-Series Keyboard (4 RGB Zones)"))
         title.setObjectName("CardTitle")
         top_row.addWidget(title)
         top_row.addStretch()
@@ -318,12 +319,12 @@ class KeyboardVisualizerWidget(QFrame):
 
         self._group_buttons: dict[str, QPushButton] = {}
         pill_specs = [
-            ("all", "Completo (all)"),
-            ("kb", "Principal (kb)"),
-            ("numpad", "Numpad"),
-            ("left", "Esquerda"),
-            ("middle", "Central"),
-            ("right", "Direita"),
+            ("all", tr("Full (all)")),
+            ("kb", tr("Main (kb)")),
+            ("numpad", tr("Numpad")),
+            ("left", tr("Left")),
+            ("middle", tr("Middle")),
+            ("right", tr("Right")),
         ]
         for key, label in pill_specs:
             btn = QPushButton(label)
@@ -334,7 +335,7 @@ class KeyboardVisualizerWidget(QFrame):
             self._group_buttons[key] = btn
 
         pills_row.addStretch()
-        hint = QLabel("Ctrl+Clique: múltiplas zonas")
+        hint = QLabel(tr("Ctrl+Click: multi-zone select"))
         hint.setObjectName("MutedLabel")
         pills_row.addWidget(hint)
         layout.addLayout(pills_row)
@@ -364,7 +365,7 @@ class KeyboardVisualizerWidget(QFrame):
             btn.blockSignals(True)
             btn.setChecked(mode == key)
             btn.blockSignals(False)
-        self.lbl_selection.setText(f"Selecionado: {self.zone_mgr.selection_summary_pt()}")
+        self.lbl_selection.setText(tr("Selected: {summary}", summary=self.zone_mgr.selection_summary()))
         self.canvas.set_state(self._config, self.zone_mgr.selected_zones)
 
     def refresh_from_state(self, config: KeyboardLightingConfig) -> None:

@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -14,12 +14,14 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
 
 from g7kbd_ui.core.command_builder import CommandBuilder
 from g7kbd_ui.core.controller import AppController
+from g7kbd_ui.i18n import tr
 from g7kbd_ui.models.constants import POWER_SLOTS
 from g7kbd_ui.ui.widgets.flash_warning_dialog import FlashWarningDialog
 
@@ -42,6 +44,7 @@ class PersistenceView(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         content = QWidget()
         root = QVBoxLayout(content)
         root.setContentsMargins(4, 4, 8, 12)
@@ -55,20 +58,21 @@ class PersistenceView(QWidget):
         v_lay.setSpacing(6)
 
         v_top = QHBoxLayout()
-        lbl_v = QLabel("1. Configuração Temporária (Volátil — Slot 0xFFFF)")
+        lbl_v = QLabel(tr("1. Temporary Configuration (Volatile — Slot 0xFFFF)"))
         lbl_v.setObjectName("CardTitle")
         v_top.addWidget(lbl_v)
         v_top.addStretch()
 
-        btn_vol = QPushButton("Aplicar Temporariamente Agora")
+        btn_vol = QPushButton(tr("Apply Temporarily Now"))
         btn_vol.setObjectName("PrimaryButton")
         btn_vol.clicked.connect(self.request_apply_volatile.emit)
         v_top.addWidget(btn_vol)
         v_lay.addLayout(v_top)
 
         lbl_v_desc = QLabel(
-            "Aplica imediatamente a configuração atual sem exigir senha administrativa e sem desgaste de memória flash. "
-            "Ideal para testes e uso diário; é desfeita após reinicialização ou suspensão caso o serviço systemd não esteja configurado."
+            tr(
+                "Applies the current configuration immediately without administrator password and with zero flash wear. Ideal for testing and daily tweaks; resets after reboot/suspend unless systemd persistence is enabled."
+            )
         )
         lbl_v_desc.setObjectName("MutedLabel")
         lbl_v_desc.setWordWrap(True)
@@ -83,7 +87,7 @@ class PersistenceView(QWidget):
         s_lay.setSpacing(8)
 
         s_top = QHBoxLayout()
-        lbl_s = QLabel("2. Persistência via systemd (/etc/g7kbd.conf — Recomendado)")
+        lbl_s = QLabel(tr("2. systemd Persistence (/etc/g7kbd.conf — Recommended)"))
         lbl_s.setObjectName("CardTitle")
         s_top.addWidget(lbl_s)
         s_top.addStretch()
@@ -94,48 +98,50 @@ class PersistenceView(QWidget):
         s_lay.addLayout(s_top)
 
         lbl_s_desc = QLabel(
-            "Grava os argumentos em /etc/g7kbd.conf para aplicação automática no boot (g7kbd.service) "
-            "e ao retornar da suspensão (g7kbd-resume.service), com zero desgaste da memória flash do hardware. "
-            "Solicita autenticação via PolicyKit (pkexec)."
+            tr(
+                "Writes arguments to /etc/g7kbd.conf for automatic application at boot (g7kbd.service) and after suspend (g7kbd-resume.service), with zero controller flash wear. Prompts for PolicyKit (pkexec) authentication."
+            )
         )
         lbl_s_desc.setObjectName("MutedLabel")
         lbl_s_desc.setWordWrap(True)
         s_lay.addWidget(lbl_s_desc)
 
         cur_row = QHBoxLayout()
-        lbl_cur = QLabel("Configuração atual em /etc/g7kbd.conf:")
+        lbl_cur = QLabel(tr("Current /etc/g7kbd.conf:"))
         lbl_cur.setObjectName("MutedLabel")
         cur_row.addWidget(lbl_cur)
 
-        self.lbl_current_conf = QLabel("Não encontrado")
+        self.lbl_current_conf = QLabel(tr("Not found"))
         self.lbl_current_conf.setObjectName("CodePill")
+        self.lbl_current_conf.setWordWrap(True)
+        self.lbl_current_conf.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         cur_row.addWidget(self.lbl_current_conf, 1)
 
-        btn_load_conf = QPushButton("Carregar no Visualizador")
+        btn_load_conf = QPushButton(tr("Load into Visualizer"))
         btn_load_conf.clicked.connect(self._on_load_from_conf)
         cur_row.addWidget(btn_load_conf)
         s_lay.addLayout(cur_row)
 
         edit_row = QHBoxLayout()
-        lbl_new_args = QLabel("Novo ARGS a gravar:")
+        lbl_new_args = QLabel(tr("New ARGS to write:"))
         lbl_new_args.setObjectName("MutedLabel")
         edit_row.addWidget(lbl_new_args)
 
         self.edit_systemd_args = QLineEdit()
         edit_row.addWidget(self.edit_systemd_args, 1)
 
-        btn_sync_editor = QPushButton("Usar Config Atual da Tela")
+        btn_sync_editor = QPushButton(tr("Use Current Screen Config"))
         btn_sync_editor.clicked.connect(self.sync_from_working_config)
         edit_row.addWidget(btn_sync_editor)
         s_lay.addLayout(edit_row)
 
         act_sys_row = QHBoxLayout()
-        self.chk_restart_svc = QCheckBox("Reiniciar g7kbd.service imediatamente após salvar")
+        self.chk_restart_svc = QCheckBox(tr("Restart g7kbd.service immediately after saving"))
         self.chk_restart_svc.setChecked(True)
         act_sys_row.addWidget(self.chk_restart_svc)
         act_sys_row.addStretch()
 
-        btn_save_sys = QPushButton("Salvar em /etc/g7kbd.conf (PolicyKit)")
+        btn_save_sys = QPushButton(tr("Save to /etc/g7kbd.conf (PolicyKit)"))
         btn_save_sys.setObjectName("PrimaryButton")
         btn_save_sys.clicked.connect(self._on_save_systemd)
         act_sys_row.addWidget(btn_save_sys)
@@ -149,7 +155,7 @@ class PersistenceView(QWidget):
         f_lay.setContentsMargins(16, 14, 16, 14)
         f_lay.setSpacing(8)
 
-        lbl_f = QLabel("3. Persistência na Memória Flash do Controlador (--save)")
+        lbl_f = QLabel(tr("3. Controller Flash Persistence (--save)"))
         lbl_f.setObjectName("CardTitle")
         f_lay.addWidget(lbl_f)
 
@@ -158,9 +164,9 @@ class PersistenceView(QWidget):
         wb_lay = QVBoxLayout(warn_box)
         wb_lay.setContentsMargins(12, 8, 12, 8)
         lbl_w = QLabel(
-            "Aviso de Vida Útil da Flash: grava nos slots internos do controlador USB (AC Charged, AC Charging e DC On, "
-            "além de desligar nos slots Sleep). Funciona na BIOS e sem software instalado, porém a memória flash do "
-            "controlador possui ciclos limitados de escrita. Nunca executado automaticamente."
+            tr(
+                "Flash Wear Warning: writes to internal USB controller slots (AC Charged, AC Charging, and DC On, plus LEDs off in Sleep slots). Works in BIOS and without OS services, but controller flash has finite write cycles. Never executed automatically."
+            )
         )
         lbl_w.setWordWrap(True)
         wb_lay.addWidget(lbl_w)
@@ -170,9 +176,10 @@ class PersistenceView(QWidget):
         self.lbl_flash_preview = QLabel("g7kbd set --save ...")
         self.lbl_flash_preview.setObjectName("CodePill")
         self.lbl_flash_preview.setWordWrap(True)
+        self.lbl_flash_preview.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         f_row.addWidget(self.lbl_flash_preview, 1)
 
-        btn_flash_save = QPushButton("Gravar Padrão na Flash (--save)…")
+        btn_flash_save = QPushButton(tr("Write Default to Flash (--save)…"))
         btn_flash_save.setObjectName("DangerButton")
         btn_flash_save.clicked.connect(self._on_confirm_flash_save)
         f_row.addWidget(btn_flash_save)
@@ -186,31 +193,32 @@ class PersistenceView(QWidget):
         sl_lay.setContentsMargins(16, 14, 16, 14)
         sl_lay.setSpacing(8)
 
-        lbl_sl = QLabel("4. Avançado: Slots Individuais de Energia na Flash (--slot)")
+        lbl_sl = QLabel(tr("4. Advanced: Individual Power-State Flash Slots (--slot)"))
         lbl_sl.setObjectName("CardTitle")
         sl_lay.addWidget(lbl_sl)
 
         lbl_sl_desc = QLabel(
-            "Programe individualmente o comportamento autônomo do teclado em cada estado de energia do notebook "
-            "(por exemplo, configurar o slot 'DC Low 0x60' para pulsar vermelho quando a bateria estiver fraca). "
-            "Utiliza o efeito atualmente configurado no visualizador acima."
+            tr(
+                "Individually program autonomous keyboard behavior for each laptop power state (for example, set 'DC Low 0x60' to pulse red on low battery). Uses the lighting configuration currently shown in the visualizer above."
+            )
         )
         lbl_sl_desc.setObjectName("MutedLabel")
         lbl_sl_desc.setWordWrap(True)
         sl_lay.addWidget(lbl_sl_desc)
 
         sl_row = QHBoxLayout()
-        lbl_pick = QLabel("Slot de energia:")
+        lbl_pick = QLabel(tr("Power slot:"))
         sl_row.addWidget(lbl_pick)
 
         self.combo_slot = QComboBox()
         for slot in POWER_SLOTS:
-            self.combo_slot.addItem(f"{slot.label_pt} ({slot.hex_code})", userData=slot.slot_id)
+            self.combo_slot.addItem(f"{slot.label} ({slot.hex_code})", userData=slot.slot_id)
         self.combo_slot.currentIndexChanged.connect(self._update_slot_info)
         sl_row.addWidget(self.combo_slot)
 
         self.lbl_slot_meaning = QLabel("")
         self.lbl_slot_meaning.setObjectName("MutedLabel")
+        self.lbl_slot_meaning.setWordWrap(True)
         sl_row.addWidget(self.lbl_slot_meaning, 1)
         sl_lay.addLayout(sl_row)
 
@@ -218,9 +226,10 @@ class PersistenceView(QWidget):
         self.lbl_slot_preview = QLabel("")
         self.lbl_slot_preview.setObjectName("CodePill")
         self.lbl_slot_preview.setWordWrap(True)
+        self.lbl_slot_preview.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         sl_cmd_row.addWidget(self.lbl_slot_preview, 1)
 
-        btn_write_slot = QPushButton("Gravar neste Slot (--slot)…")
+        btn_write_slot = QPushButton(tr("Write to This Slot (--slot)…"))
         btn_write_slot.setObjectName("DangerButton")
         btn_write_slot.clicked.connect(self._on_confirm_slot_write)
         sl_cmd_row.addWidget(btn_write_slot)
@@ -238,9 +247,9 @@ class PersistenceView(QWidget):
         exists = self.controller.persistence_mgr.conf_exists()
         args = self.controller.persistence_mgr.read_systemd_args()
         self.lbl_conf_state.setText(
-            "Arquivo /etc/g7kbd.conf presente" if exists else "/etc/g7kbd.conf ainda não criado"
+            tr("/etc/g7kbd.conf file present") if exists else tr("/etc/g7kbd.conf not created yet")
         )
-        self.lbl_current_conf.setText(f'ARGS="{args}"' if args is not None else "(não definido)")
+        self.lbl_current_conf.setText(f'ARGS="{args}"' if args is not None else tr("(not set)"))
         self.sync_from_working_config()
 
     def sync_from_working_config(self) -> None:
@@ -259,14 +268,14 @@ class PersistenceView(QWidget):
             self.lbl_flash_preview.setText("g7kbd " + " ".join(save_argv))
             self._update_slot_info()
         except ValueError as exc:
-            self.lbl_flash_preview.setText(f"Configuração inválida: {exc}")
+            self.lbl_flash_preview.setText(tr("Invalid configuration: {err}", err=exc))
 
     def _update_slot_info(self) -> None:
         idx = self.combo_slot.currentIndex()
         if not (0 <= idx < len(POWER_SLOTS)):
             return
         slot_def = POWER_SLOTS[idx]
-        self.lbl_slot_meaning.setText(slot_def.description_pt)
+        self.lbl_slot_meaning.setText(slot_def.description)
         try:
             slot_argv = CommandBuilder.build_set_args(
                 self.controller.working_config,
@@ -283,13 +292,13 @@ class PersistenceView(QWidget):
                 total_zones=self.controller.zone_mgr.zone_count
             )
         except ValueError as exc:
-            QMessageBox.critical(self, "Erro ao Ler /etc/g7kbd.conf", str(exc))
+            QMessageBox.critical(self, tr("Error Reading /etc/g7kbd.conf"), str(exc))
             return
         if cfg is None:
             QMessageBox.information(
                 self,
-                "/etc/g7kbd.conf Indisponível",
-                "Nenhum argumento ARGS válido encontrado em /etc/g7kbd.conf.",
+                tr("/etc/g7kbd.conf Unavailable"),
+                tr("No valid ARGS entry found in /etc/g7kbd.conf."),
             )
             return
         self.controller.working_config = cfg
@@ -299,17 +308,20 @@ class PersistenceView(QWidget):
     def _on_save_systemd(self) -> None:
         args_txt = self.edit_systemd_args.text().strip()
         if not args_txt:
-            QMessageBox.warning(self, "ARGS Vazio", "Informe os argumentos a salvar em /etc/g7kbd.conf.")
+            QMessageBox.warning(
+                self,
+                tr("Empty ARGS"),
+                tr("Enter the arguments to save into /etc/g7kbd.conf."),
+            )
             return
         self.request_save_systemd.emit(args_txt, self.chk_restart_svc.isChecked())
 
     def _on_confirm_flash_save(self) -> None:
         dlg = FlashWarningDialog(
-            operation_title="Gravar padrão completo na memória flash (--save)",
+            operation_title=tr("Write full power-on default to flash (--save)"),
             command_preview=self.lbl_flash_preview.text(),
-            slot_description=(
-                "Atualiza os slots AC Charged (0x5C), AC Charging (0x5D), DC On (0x5F) "
-                "e define LEDs desligados em AC Sleep (0x5B) e DC Sleep (0x5E)."
+            slot_description=tr(
+                "Updates AC Charged (0x5C), AC Charging (0x5D), DC On (0x5F), and sets LEDs off for AC Sleep (0x5B) and DC Sleep (0x5E)."
             ),
             parent=self,
         )
@@ -322,9 +334,13 @@ class PersistenceView(QWidget):
             return
         slot_def = POWER_SLOTS[idx]
         dlg = FlashWarningDialog(
-            operation_title=f"Gravar slot individual {slot_def.label_pt} ({slot_def.hex_code})",
+            operation_title=tr(
+                "Write individual slot {label} ({hex_code})",
+                label=slot_def.label,
+                hex_code=slot_def.hex_code,
+            ),
             command_preview=self.lbl_slot_preview.text(),
-            slot_description=f"Estado de energia alvo: {slot_def.description_pt}",
+            slot_description=tr("Target power state: {desc}", desc=slot_def.description),
             parent=self,
         )
         if dlg.exec() == FlashWarningDialog.DialogCode.Accepted:

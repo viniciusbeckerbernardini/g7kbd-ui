@@ -158,24 +158,28 @@ class AppController:
         in_plugdev = self.device_mgr.is_user_in_plugdev()
         pkexec_ok = self.systemd_mgr.pkexec_path() is not None
 
+        from g7kbd_ui.i18n import tr
+
         hints: list[str] = []
         if state == ConnectionState.CLI_MISSING:
-            hints.append("Instale o g7kbd com 'sudo ./install.sh' ou verifique o pacote Debian.")
+            hints.append(tr("Install g7kbd with 'sudo ./install.sh' or install your distribution package."))
         elif state == ConnectionState.DISCONNECTED:
-            hints.append("Verifique se o notebook possui o controlador USB RGB com: lsusb | grep 187c")
+            hints.append(tr("Check whether your laptop has the USB RGB controller with: lsusb | grep 187c"))
             hints.append(
-                "Para testar a interface sem hardware conectado, ative o 'Modo Simulação (Dev Mock)' em Diagnóstico."
+                tr("To explore the interface without physical hardware, enable 'Dev Simulation' in Diagnostics.")
             )
         elif state == ConnectionState.PERMISSION_DENIED:
             if not udev_ok:
-                hints.append("A regra udev (60-dellg7-keyboard-lights.rules) não está instalada. Execute sudo ./install.sh.")
+                hints.append(tr("udev rule (60-dellg7-keyboard-lights.rules) is not installed. Run sudo ./install.sh."))
             else:
-                hints.append("Recarregue as regras udev (botão em Diagnóstico/Serviços) ou adicione seu usuário ao grupo plugdev.")
+                hints.append(
+                    tr("Reload udev rules (Diagnostics/Services tab) or add your user to the plugdev group.")
+                )
         elif state == ConnectionState.COMMUNICATION_ERROR:
-            hints.append("O controlador pode ter travado por excesso de pacotes. Utilize 'Resetar Controlador'.")
+            hints.append(tr("The controller may have locked up from rapid packets. Use 'Reset Controller'."))
         elif state == ConnectionState.MOCK_DEV_MODE:
             hints.append(
-                "Modo Simulação (Dev Mock) ativo: todos os comandos validam e geram pacotes reais via --dry-run sem acessar USB."
+                tr("Dev Simulation active: all commands validate and generate real HID packets via --dry-run without USB access.")
             )
 
         return DiagnosticReport(

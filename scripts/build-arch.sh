@@ -29,15 +29,15 @@ cp "$ROOT_DIR/packaging/arch/PKGBUILD" "$WORK_DIR/PKGBUILD"
 cp "$ROOT_DIR/packaging/arch/g7kbd-ui.install" "$WORK_DIR/g7kbd-ui.install"
 
 if command -v makepkg >/dev/null 2>&1 && [[ "$(id -u)" -ne 0 ]]; then
-    echo "Construindo pacote Arch Linux via makepkg..."
+    echo "Building Arch Linux package via makepkg..."
     (cd "$WORK_DIR" && makepkg -f --nodeps)
     find "$WORK_DIR" -maxdepth 1 -name "g7kbd-ui-*.pkg.tar.*" -exec cp -f {} "$OUT_DIR/" \;
-    echo "Pacote Arch gerado em $OUT_DIR:"
+    echo "Arch package created in $OUT_DIR:"
     ls -lh "$OUT_DIR"/g7kbd-ui-*.pkg.tar.*
     exit 0
 fi
 
-echo "makepkg indisponível; gerando pacote Pacman (.pkg.tar.xz) cross-distro..."
+echo "makepkg unavailable; generating cross-distro Pacman package (.pkg.tar.xz)..."
 OUT_PKG="$OUT_DIR/g7kbd-ui-${VERSION}-1-any.pkg.tar.xz"
 
 python3 - "$ROOT_DIR" "$OUT_PKG" "$VERSION" <<'PY'
@@ -184,5 +184,5 @@ with tempfile.TemporaryDirectory() as tmp:
                 ti.gname = "root"
                 tf.addfile(ti, io.BytesIO(data))
 
-print(f"Pacote Arch Linux gerado com sucesso: {out_pkg} ({out_pkg.stat().st_size} bytes)")
+print(f"Arch Linux package successfully created: {out_pkg} ({out_pkg.stat().st_size} bytes)")
 PY

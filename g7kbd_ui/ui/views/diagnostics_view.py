@@ -26,6 +26,7 @@ from PyQt6.QtWidgets import (
 from g7kbd_ui.core.command_builder import CommandBuilder, DangerousCommandError
 from g7kbd_ui.core.controller import AppController
 from g7kbd_ui.core.logger import LogEntry
+from g7kbd_ui.i18n import tr
 from g7kbd_ui.models.constants import SAFE_RAW_TEMPLATES
 from g7kbd_ui.models.device import DiagnosticReport, ExecutionResult
 
@@ -61,12 +62,12 @@ class DiagnosticsView(QWidget):
         c_lay.setContentsMargins(16, 14, 16, 14)
         c_lay.setSpacing(10)
 
-        lbl_title = QLabel("Diagnóstico, Seleção de Dispositivo e Modos de Execução")
+        lbl_title = QLabel(tr("Diagnostics, Device Selection & Execution Modes"))
         lbl_title.setObjectName("CardTitle")
         c_lay.addWidget(lbl_title)
 
         dev_row = QHBoxLayout()
-        lbl_dev = QLabel("Dispositivo HID (-d):")
+        lbl_dev = QLabel(tr("HID Device (-d):"))
         dev_row.addWidget(lbl_dev)
 
         self.combo_device = QComboBox()
@@ -74,36 +75,36 @@ class DiagnosticsView(QWidget):
         dev_row.addWidget(self.combo_device, 3)
 
         self.edit_custom_dev = QLineEdit()
-        self.edit_custom_dev.setPlaceholderText("/dev/hidraw4 (vazio = autodetectar)")
+        self.edit_custom_dev.setPlaceholderText(tr("/dev/hidraw4 (empty = auto-detect)"))
         self.edit_custom_dev.editingFinished.connect(self._on_custom_dev_edited)
         dev_row.addWidget(self.edit_custom_dev, 2)
         c_lay.addLayout(dev_row)
 
         modes_row = QHBoxLayout()
-        self.chk_verbose = QCheckBox("Verbose (-v)")
-        self.chk_verbose.setToolTip("Exibe todos os pacotes HID de 33 bytes enviados/recebidos")
+        self.chk_verbose = QCheckBox(tr("Verbose (-v)"))
+        self.chk_verbose.setToolTip(tr("Prints all 33-byte HID packets sent and received"))
         self.chk_verbose.toggled.connect(self._on_modes_toggled)
         modes_row.addWidget(self.chk_verbose)
 
-        self.chk_dry_run = QCheckBox("Dry-Run (--dry-run)")
-        self.chk_dry_run.setToolTip("Gera os pacotes sem enviar dados ao USB")
+        self.chk_dry_run = QCheckBox(tr("Dry-Run (--dry-run)"))
+        self.chk_dry_run.setToolTip(tr("Generates packets without writing to USB"))
         self.chk_dry_run.toggled.connect(self._on_modes_toggled)
         modes_row.addWidget(self.chk_dry_run)
 
-        self.chk_dev_mock = QCheckBox("Simulação Dev")
-        self.chk_dev_mock.setToolTip("Permite testar a interface sem controlador físico conectado")
+        self.chk_dev_mock = QCheckBox(tr("Dev Simulation"))
+        self.chk_dev_mock.setToolTip(tr("Allows testing the full UI without physical hardware connected"))
         self.chk_dev_mock.toggled.connect(self._on_modes_toggled)
         modes_row.addWidget(self.chk_dev_mock)
         modes_row.addStretch()
 
-        btn_status = QPushButton("Consultar Status")
+        btn_status = QPushButton(tr("Query Status"))
         btn_status.setObjectName("PrimaryButton")
         btn_status.clicked.connect(self.request_status.emit)
         modes_row.addWidget(btn_status)
 
-        btn_reset = QPushButton("Resetar Controlador")
+        btn_reset = QPushButton(tr("Reset Controller"))
         btn_reset.setObjectName("DangerButton")
-        btn_reset.setToolTip("Destrava o controlador USB caso tenha parado de responder")
+        btn_reset.setToolTip(tr("Unlocks the USB controller if it stopped responding"))
         btn_reset.clicked.connect(self._confirm_reset)
         modes_row.addWidget(btn_reset)
         c_lay.addLayout(modes_row)
@@ -117,9 +118,9 @@ class DiagnosticsView(QWidget):
         self.lbl_fw_detail = QLabel()
         for r_idx, (cap, w) in enumerate(
             [
-                ("Executável g7kbd utilizado:", self.lbl_exe_info),
-                ("Nós /dev/hidraw detectados:", self.lbl_hid_nodes),
-                ("Retorno de hardware:", self.lbl_fw_detail),
+                (tr("Active g7kbd executable:"), self.lbl_exe_info),
+                (tr("Detected /dev/hidraw nodes:"), self.lbl_hid_nodes),
+                (tr("Hardware response:"), self.lbl_fw_detail),
             ]
         ):
             lbl_c = QLabel(cap)
@@ -138,7 +139,7 @@ class DiagnosticsView(QWidget):
         r_lay.setContentsMargins(16, 14, 16, 14)
         r_lay.setSpacing(10)
 
-        lbl_raw = QLabel("Ferramenta Avançada: Envio de Pacotes Hexadecimais (g7kbd raw)")
+        lbl_raw = QLabel(tr("Advanced Tool: Raw Hexadecimal Packet Sender (g7kbd raw)"))
         lbl_raw.setObjectName("CardTitle")
         r_lay.addWidget(lbl_raw)
 
@@ -147,33 +148,35 @@ class DiagnosticsView(QWidget):
         w_lay = QVBoxLayout(warn)
         w_lay.setContentsMargins(12, 8, 12, 8)
         lbl_w = QLabel(
-            "Uso Avançado: envia pacotes HID brutos (preenchidos com zeros até 33 bytes, iniciando em 0x03) "
-            "diretamente ao controlador AW-ELC. Pacotes malformados podem travar temporariamente o controlador "
-            "(recupere com Reset). O comando destrutivo 0xFF (Erase Flash) é bloqueado por segurança."
+            tr(
+                "Advanced Use: sends raw HID packets (zero-padded to 33 bytes, starting with 0x03) directly to the AW-ELC controller. Malformed packets may temporarily lock up the controller (recover with Reset). Destructive command 0xFF (Erase Flash) is blocked for safety."
+            )
         )
         lbl_w.setWordWrap(True)
         w_lay.addWidget(lbl_w)
         r_lay.addWidget(warn)
 
         tpl_row = QHBoxLayout()
-        lbl_tpl = QLabel("Consultas seguras de leitura:")
+        lbl_tpl = QLabel(tr("Safe read-only queries:"))
         lbl_tpl.setObjectName("MutedLabel")
         tpl_row.addWidget(lbl_tpl)
 
         self.combo_raw_tpl = QComboBox()
-        self.combo_raw_tpl.addItem("Selecionar modelo de pacote…", userData="")
+        self.combo_raw_tpl.addItem(tr("Select packet template…"), userData="")
         for title, hex_bytes, desc in SAFE_RAW_TEMPLATES:
-            self.combo_raw_tpl.addItem(f"{title} — [{hex_bytes}] ({desc})", userData=hex_bytes)
+            self.combo_raw_tpl.addItem(
+                f"{tr(title)} — [{hex_bytes}] ({tr(desc)})", userData=hex_bytes
+            )
         self.combo_raw_tpl.currentIndexChanged.connect(self._on_raw_template_picked)
         tpl_row.addWidget(self.combo_raw_tpl, 1)
         r_lay.addLayout(tpl_row)
 
         raw_in_row = QHBoxLayout()
         self.edit_raw_hex = QLineEdit("03 20 00")
-        self.edit_raw_hex.setPlaceholderText("Bytes hex separados por espaço, ex.: 03 20 02")
+        self.edit_raw_hex.setPlaceholderText(tr("Space-separated hex bytes, e.g.: 03 20 02"))
         raw_in_row.addWidget(self.edit_raw_hex, 1)
 
-        btn_send_raw = QPushButton("Enviar Pacote Raw")
+        btn_send_raw = QPushButton(tr("Send Raw Packet"))
         btn_send_raw.setObjectName("DangerButton")
         btn_send_raw.clicked.connect(self._on_send_raw)
         raw_in_row.addWidget(btn_send_raw)
@@ -182,7 +185,7 @@ class DiagnosticsView(QWidget):
         self.txt_raw_reply = QPlainTextEdit()
         self.txt_raw_reply.setReadOnly(True)
         self.txt_raw_reply.setMaximumHeight(90)
-        self.txt_raw_reply.setPlaceholderText("A resposta de 33 bytes do controlador aparecerá aqui…")
+        self.txt_raw_reply.setPlaceholderText(tr("The 33-byte controller reply will appear here…"))
         r_lay.addWidget(self.txt_raw_reply)
         root.addWidget(raw_card)
 
@@ -194,25 +197,25 @@ class DiagnosticsView(QWidget):
         l_lay.setSpacing(8)
 
         l_top = QHBoxLayout()
-        lbl_log = QLabel("Retorno de Comandos e Console de Logs da Aplicação")
+        lbl_log = QLabel(tr("Command Output & Application Log Console"))
         lbl_log.setObjectName("CardTitle")
         l_top.addWidget(lbl_log)
         l_top.addStretch()
 
-        btn_copy = QPushButton("Copiar Logs")
+        btn_copy = QPushButton(tr("Copy Logs"))
         btn_copy.clicked.connect(self._copy_logs)
         l_top.addWidget(btn_copy)
 
-        btn_export = QPushButton("Exportar Logs…")
+        btn_export = QPushButton(tr("Export Logs…"))
         btn_export.clicked.connect(self._export_logs)
         l_top.addWidget(btn_export)
 
-        btn_clear = QPushButton("Limpar Console")
+        btn_clear = QPushButton(tr("Clear Console"))
         btn_clear.clicked.connect(self._clear_logs)
         l_top.addWidget(btn_clear)
         l_lay.addLayout(l_top)
 
-        self.lbl_last_cmd = QLabel("Último comando: nenhum executado ainda")
+        self.lbl_last_cmd = QLabel(tr("Last command: none executed yet"))
         self.lbl_last_cmd.setObjectName("CodePill")
         self.lbl_last_cmd.setWordWrap(True)
         self.lbl_last_cmd.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -240,10 +243,10 @@ class DiagnosticsView(QWidget):
             self.chk_dev_mock.setChecked(self.controller.runner.dev_mock_mode)
 
             self.combo_device.clear()
-            self.combo_device.addItem("Autodetecção (Padrão)", userData="")
+            self.combo_device.addItem(tr("Auto-detect (Default)"), userData="")
             for node in report.detected_hidraw_nodes:
                 aw_tag = " ★ AW-ELC" if node.is_aw_elc else ""
-                perm_tag = "RW" if node.readable_writable else "Sem permissão"
+                perm_tag = "RW" if node.readable_writable else tr("No permission")
                 label = f"{node.path} — {node.hid_name or node.hid_id}{aw_tag} [{perm_tag}]"
                 self.combo_device.addItem(label, userData=node.path)
 
@@ -254,10 +257,10 @@ class DiagnosticsView(QWidget):
             self.edit_custom_dev.setText(override)
 
             if report.executable_path:
-                kind = " (script local empacotado)" if report.using_bundled_script else " (instalado no sistema)"
+                kind = tr(" (bundled script)") if report.using_bundled_script else tr(" (system installed)")
                 self.lbl_exe_info.setText(f"{report.executable_path}{kind}")
             else:
-                self.lbl_exe_info.setText("Não encontrado!")
+                self.lbl_exe_info.setText(tr("Not found!"))
 
             if report.detected_hidraw_nodes:
                 summary = ", ".join(
@@ -266,13 +269,19 @@ class DiagnosticsView(QWidget):
                 )
                 self.lbl_hid_nodes.setText(summary)
             else:
-                self.lbl_hid_nodes.setText("Nenhum nó /sys/class/hidraw detectado neste ambiente.")
+                self.lbl_hid_nodes.setText(tr("No /sys/class/hidraw nodes detected in this environment."))
 
             if report.device_info:
                 di = report.device_info
                 self.lbl_fw_detail.setText(
-                    f"Dispositivo: {di.device_path} | Firmware: {di.firmware} | "
-                    f"Platform ID: {di.platform_hex} | Zonas: {di.zones} | Animações salvas: {di.stored_animations}"
+                    tr(
+                        "Device: {dev} | Firmware: {fw} | Platform ID: {plat} | Zones: {zones} | Stored animations: {anims}",
+                        dev=di.device_path,
+                        fw=di.firmware,
+                        plat=di.platform_hex,
+                        zones=di.zones,
+                        anims=di.stored_animations,
+                    )
                 )
             else:
                 self.lbl_fw_detail.setText(report.status_message)
@@ -280,7 +289,7 @@ class DiagnosticsView(QWidget):
             self._syncing = False
 
     def show_execution_result(self, res: ExecutionResult) -> None:
-        status = "OK" if res.ok else f"ERRO ({res.returncode})"
+        status = "OK" if res.ok else tr("ERROR ({code})", code=res.returncode)
         self.lbl_last_cmd.setText(
             f"[{status} | {res.duration_ms:.1f} ms]  {res.formatted_command}"
         )
@@ -311,8 +320,8 @@ class DiagnosticsView(QWidget):
         if val and not val.startswith("/dev/"):
             QMessageBox.warning(
                 self,
-                "Caminho Inválido",
-                "O caminho manual do dispositivo deve começar com /dev/ (ex.: /dev/hidraw4).",
+                tr("Invalid Path"),
+                tr("Manual device path must start with /dev/ (e.g. /dev/hidraw4)."),
             )
             return
         self.controller.runner.device_override = val or None
@@ -329,9 +338,10 @@ class DiagnosticsView(QWidget):
     def _confirm_reset(self) -> None:
         ans = QMessageBox.question(
             self,
-            "Resetar Controlador RGB",
-            "Deseja enviar o comando de reset (0x28) ao controlador AW-ELC?\n"
-            "Isso reinicializa o estado volátil caso o controlador tenha travado.",
+            tr("Reset RGB Controller"),
+            tr(
+                "Send reset command (0x28) to the AW-ELC controller?\nThis reinitializes volatile state if the controller became unresponsive."
+            ),
         )
         if ans == QMessageBox.StandardButton.Yes:
             self.request_reset.emit()
@@ -346,10 +356,10 @@ class DiagnosticsView(QWidget):
         try:
             CommandBuilder.parse_raw_hex_bytes(raw_txt, allow_dangerous=False)
         except DangerousCommandError as exc:
-            QMessageBox.critical(self, "Comando Destrutivo Bloqueado", str(exc))
+            QMessageBox.critical(self, tr("Destructive Command Blocked"), str(exc))
             return
         except ValueError as exc:
-            QMessageBox.warning(self, "Pacote Hexadecimal Inválido", str(exc))
+            QMessageBox.warning(self, tr("Invalid Hexadecimal Packet"), str(exc))
             return
         self.request_raw_packet.emit(raw_txt)
 
@@ -361,9 +371,9 @@ class DiagnosticsView(QWidget):
     def _export_logs(self) -> None:
         path, _ = QFileDialog.getSaveFileName(
             self,
-            "Exportar Console de Logs",
+            tr("Export Log Console"),
             "g7kbd-ui.log",
-            "Arquivos de Log (*.log *.txt)",
+            tr("Log Files (*.log *.txt)"),
         )
         if path:
             with open(path, "w", encoding="utf-8") as f:

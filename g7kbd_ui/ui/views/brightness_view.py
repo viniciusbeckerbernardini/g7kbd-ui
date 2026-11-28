@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (
 
 from g7kbd_ui.core.command_builder import CommandBuilder
 from g7kbd_ui.core.controller import AppController
+from g7kbd_ui.i18n import tr
 from g7kbd_ui.models.constants import DEFAULT_HOTKEY_DIM_LEVELS
 from g7kbd_ui.models.effects import brightness_to_dim, dim_to_brightness
 
@@ -57,13 +58,14 @@ class BrightnessView(QWidget):
         m_lay.setContentsMargins(16, 14, 16, 14)
         m_lay.setSpacing(10)
 
-        lbl_title = QLabel("Controle de Brilho (0% a 100%)")
+        lbl_title = QLabel(tr("Brightness Control (0% to 100%)"))
         lbl_title.setObjectName("CardTitle")
         m_lay.addWidget(lbl_title)
 
         lbl_sem = QLabel(
-            "O comando 'g7kbd dim' utiliza atenuação percentual (dim 0 = 100% de brilho máximo; dim 100 = desligado). "
-            "Este painel converte automaticamente a escala intuitiva de Brilho (0%–100%) para a semântica exata do g7kbd."
+            tr(
+                "The 'g7kbd dim' command uses attenuation percentage (dim 0 = 100% full brightness; dim 100 = off). This panel automatically maps intuitive Brightness (0%–100%) to exact g7kbd semantics."
+            )
         )
         lbl_sem.setObjectName("MutedLabel")
         lbl_sem.setWordWrap(True)
@@ -71,27 +73,27 @@ class BrightnessView(QWidget):
 
         # Presets row
         presets_row = QHBoxLayout()
-        btn_max = QPushButton("Máximo (100% / dim 0)")
+        btn_max = QPushButton(tr("Maximum (100% / dim 0)"))
         btn_max.setObjectName("PrimaryButton")
         btn_max.clicked.connect(lambda: self._apply_preset(100))
         presets_row.addWidget(btn_max)
 
-        btn_mid = QPushButton("Médio (50% / dim 50)")
+        btn_mid = QPushButton(tr("Medium (50% / dim 50)"))
         btn_mid.clicked.connect(lambda: self._apply_preset(50))
         presets_row.addWidget(btn_mid)
 
-        btn_low = QPushButton("Suave (25% / dim 75)")
+        btn_low = QPushButton(tr("Soft (25% / dim 75)"))
         btn_low.clicked.connect(lambda: self._apply_preset(25))
         presets_row.addWidget(btn_low)
 
-        btn_off = QPushButton("Apagado (0% / dim 100)")
+        btn_off = QPushButton(tr("Off (0% / dim 100)"))
         btn_off.clicked.connect(lambda: self._apply_preset(0))
         presets_row.addWidget(btn_off)
         m_lay.addLayout(presets_row)
 
         # Slider + SpinBox + Zone Scope
         ctrl_row = QHBoxLayout()
-        lbl_b = QLabel("Brilho desejado:")
+        lbl_b = QLabel(tr("Target brightness:"))
         ctrl_row.addWidget(lbl_b)
 
         self.slider_brightness = QSlider(Qt.Orientation.Horizontal)
@@ -111,15 +113,15 @@ class BrightnessView(QWidget):
         m_lay.addLayout(ctrl_row)
 
         scope_row = QHBoxLayout()
-        lbl_scope = QLabel("Aplicar brilho em:")
+        lbl_scope = QLabel(tr("Apply brightness to:"))
         lbl_scope.setObjectName("MutedLabel")
         scope_row.addWidget(lbl_scope)
 
         self.combo_zone_scope = QComboBox()
-        self.combo_zone_scope.addItem("Todas as Zonas (all)", userData="all")
-        self.combo_zone_scope.addItem("Zonas Selecionadas no Visualizador", userData="selected")
-        self.combo_zone_scope.addItem("3 Zonas Principais (kb)", userData="kb")
-        self.combo_zone_scope.addItem("Apenas Numpad", userData="numpad")
+        self.combo_zone_scope.addItem(tr("All Zones (all)"), userData="all")
+        self.combo_zone_scope.addItem(tr("Zones Selected in Visualizer"), userData="selected")
+        self.combo_zone_scope.addItem(tr("3 Main Zones (kb)"), userData="kb")
+        self.combo_zone_scope.addItem(tr("Numpad Only"), userData="numpad")
         self.combo_zone_scope.currentIndexChanged.connect(self._update_cli_preview)
         scope_row.addWidget(self.combo_zone_scope)
 
@@ -128,7 +130,7 @@ class BrightnessView(QWidget):
         self.lbl_cmd_preview.setObjectName("CodePill")
         scope_row.addWidget(self.lbl_cmd_preview)
 
-        btn_apply = QPushButton("Aplicar Brilho")
+        btn_apply = QPushButton(tr("Apply Brightness"))
         btn_apply.setObjectName("PrimaryButton")
         btn_apply.clicked.connect(self._emit_apply)
         scope_row.addWidget(btn_apply)
@@ -144,7 +146,7 @@ class BrightnessView(QWidget):
         hk_lay.setSpacing(10)
 
         hk_header = QHBoxLayout()
-        lbl_hk_title = QLabel("Níveis de Brilho do Atalho Fn+F10 (g7kbd-hotkeyd)")
+        lbl_hk_title = QLabel(tr("Fn+F10 Hotkey Brightness Cycle (g7kbd-hotkeyd)"))
         lbl_hk_title.setObjectName("CardTitle")
         hk_header.addWidget(lbl_hk_title)
         hk_header.addStretch()
@@ -154,8 +156,9 @@ class BrightnessView(QWidget):
         hk_lay.addLayout(hk_header)
 
         lbl_hk_desc = QLabel(
-            "O serviço 'g7kbd-hotkey.service' captura a tecla Fn+F10 (KEY_KBDILLUMTOGGLE) e alterna "
-            "circularmente entre os níveis configurados abaixo. Por padrão no Windows/AWCC: 100% → 50% → Desligado."
+            tr(
+                "The 'g7kbd-hotkey.service' daemon captures Fn+F10 (KEY_KBDILLUMTOGGLE) and cycles through the levels below. Default AWCC cycle: 100% → 50% → Off."
+            )
         )
         lbl_hk_desc.setObjectName("MutedLabel")
         lbl_hk_desc.setWordWrap(True)
@@ -168,7 +171,7 @@ class BrightnessView(QWidget):
 
         hk_controls = QVBoxLayout()
         add_step_row = QHBoxLayout()
-        lbl_new = QLabel("Novo nível (Brilho %):")
+        lbl_new = QLabel(tr("New level (Brightness %):"))
         lbl_new.setObjectName("MutedLabel")
         add_step_row.addWidget(lbl_new)
 
@@ -179,30 +182,30 @@ class BrightnessView(QWidget):
         self.spin_new_hk_bright.setValue(25)
         add_step_row.addWidget(self.spin_new_hk_bright)
 
-        btn_hk_add = QPushButton("+ Adicionar Etapa")
+        btn_hk_add = QPushButton(tr("+ Add Step"))
         btn_hk_add.clicked.connect(self._on_add_hk_level)
         add_step_row.addWidget(btn_hk_add)
         hk_controls.addLayout(add_step_row)
 
         hk_btns = QHBoxLayout()
-        btn_hk_up = QPushButton("↑ Subir")
+        btn_hk_up = QPushButton(tr("↑ Move Up"))
         btn_hk_up.clicked.connect(lambda: self._move_hk_level(-1))
         hk_btns.addWidget(btn_hk_up)
 
-        btn_hk_down = QPushButton("↓ Descer")
+        btn_hk_down = QPushButton(tr("↓ Move Down"))
         btn_hk_down.clicked.connect(lambda: self._move_hk_level(1))
         hk_btns.addWidget(btn_hk_down)
 
-        btn_hk_del = QPushButton("Remover")
+        btn_hk_del = QPushButton(tr("Remove"))
         btn_hk_del.clicked.connect(self._on_remove_hk_level)
         hk_btns.addWidget(btn_hk_del)
 
-        btn_hk_def = QPushButton("Padrão AWCC (100/50/0%)")
+        btn_hk_def = QPushButton(tr("AWCC Default (100/50/0%)"))
         btn_hk_def.clicked.connect(self._reset_hk_levels)
         hk_btns.addWidget(btn_hk_def)
         hk_controls.addLayout(hk_btns)
 
-        btn_save_hk = QPushButton("Salvar Ciclo Fn+F10 e Reiniciar Daemon (PolicyKit)")
+        btn_save_hk = QPushButton(tr("Save Fn+F10 Cycle & Restart Daemon (PolicyKit)"))
         btn_save_hk.setObjectName("PrimaryButton")
         btn_save_hk.clicked.connect(
             lambda: self.request_save_hotkey_levels.emit(list(self._hotkey_dim_levels))
@@ -229,25 +232,35 @@ class BrightnessView(QWidget):
         self._hotkey_dim_levels = list(levels)
         daemon = self.controller.systemd_mgr.find_hotkey_daemon_path()
         if daemon:
-            self.lbl_hk_status.setText(f"Daemon instalado: {daemon}")
+            self.lbl_hk_status.setText(tr("Installed daemon: {path}", path=daemon))
         else:
-            self.lbl_hk_status.setText("g7kbd-hotkeyd ainda não instalado em /usr/local/bin")
+            self.lbl_hk_status.setText(tr("g7kbd-hotkeyd not installed in /usr/local/bin yet"))
         self._rebuild_hk_list()
 
     def _rebuild_hk_list(self, select_row: int = 0) -> None:
         self.list_hk_steps.clear()
         for idx, dim_v in enumerate(self._hotkey_dim_levels):
             b_v = dim_to_brightness(dim_v)
-            tag = " (Desligado)" if b_v == 0 else (" (Máximo)" if b_v == 100 else "")
+            tag = tr(" (Off)") if b_v == 0 else (tr(" (Max)") if b_v == 100 else "")
             self.list_hk_steps.addItem(
-                QListWidgetItem(f"Passo {idx + 1}: Brilho {b_v}%{tag}   [g7kbd dim {dim_v}]")
+                QListWidgetItem(
+                    tr(
+                        "Step {idx}: Brightness {b}%{tag}   [g7kbd dim {dim}]",
+                        idx=idx + 1,
+                        b=b_v,
+                        tag=tag,
+                        dim=dim_v,
+                    )
+                )
             )
         if self._hotkey_dim_levels:
             self.list_hk_steps.setCurrentRow(max(0, min(len(self._hotkey_dim_levels) - 1, select_row)))
 
     def _on_add_hk_level(self) -> None:
         if len(self._hotkey_dim_levels) >= 8:
-            QMessageBox.warning(self, "Limite de Etapas", "O ciclo Fn+F10 suporta até 8 níveis.")
+            QMessageBox.warning(
+                self, tr("Step Limit"), tr("The Fn+F10 cycle supports up to 8 levels.")
+            )
             return
         dim_val = brightness_to_dim(self.spin_new_hk_bright.value())
         self._hotkey_dim_levels.append(dim_val)
@@ -256,7 +269,9 @@ class BrightnessView(QWidget):
     def _on_remove_hk_level(self) -> None:
         if len(self._hotkey_dim_levels) <= 2:
             QMessageBox.information(
-                self, "Mínimo de Níveis", "Mantenha pelo menos 2 níveis no ciclo Fn+F10."
+                self,
+                tr("Minimum Levels"),
+                tr("Keep at least 2 levels in the Fn+F10 cycle."),
             )
             return
         row = self.list_hk_steps.currentRow()

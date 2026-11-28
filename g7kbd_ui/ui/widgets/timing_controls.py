@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from g7kbd_ui.i18n import tr
 from g7kbd_ui.models.constants import (
     AWCC_MAX_TEMPO,
     AWCC_MIN_TEMPO,
@@ -34,7 +35,7 @@ class TimingControlsWidget(QFrame):
 
     timing_changed = pyqtSignal(int, int)  # (period_ms, tempo)
 
-    def __init__(self, title: str = "Velocidade e Temporização", parent: QWidget | None = None) -> None:
+    def __init__(self, title: str | None = None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("SubCard")
         self._updating = False
@@ -44,20 +45,20 @@ class TimingControlsWidget(QFrame):
         layout.setSpacing(8)
 
         header = QHBoxLayout()
-        lbl_title = QLabel(title)
+        lbl_title = QLabel(title if title is not None else tr("Speed & Timing"))
         lbl_title.setObjectName("CardTitle")
         header.addWidget(lbl_title)
         header.addStretch()
 
-        btn_reset = QPushButton("Padrão (2000 ms / 250)")
-        btn_reset.setToolTip("Restaurar valores padrão utilizados pelo g7kbd e AWCC")
+        btn_reset = QPushButton(tr("Defaults (2000 ms / 250)"))
+        btn_reset.setToolTip(tr("Restore default values used by g7kbd and AWCC"))
         btn_reset.clicked.connect(self.reset_defaults)
         header.addWidget(btn_reset)
         layout.addLayout(header)
 
         # Period control
         p_top = QHBoxLayout()
-        p_lbl = QLabel("Período da Etapa (ms)")
+        p_lbl = QLabel(tr("Step Period (ms)"))
         p_top.addWidget(p_lbl)
         p_top.addStretch()
         self.spin_period = QSpinBox()
@@ -76,8 +77,9 @@ class TimingControlsWidget(QFrame):
         layout.addWidget(self.slider_period)
 
         p_desc = QLabel(
-            "Define a duração em milissegundos de cada fase da animação. "
-            "Valores menores deixam o ciclo mais rápido (ex.: 500 ms); valores maiores tornam a animação lenta e suave."
+            tr(
+                "Sets the duration in milliseconds of each animation phase. Lower values cycle faster (e.g. 500 ms); higher values create a slower, smoother effect."
+            )
         )
         p_desc.setObjectName("MutedLabel")
         p_desc.setWordWrap(True)
@@ -85,7 +87,7 @@ class TimingControlsWidget(QFrame):
 
         # Tempo control
         t_top = QHBoxLayout()
-        t_lbl = QLabel("Velocidade de Transição (Tempo)")
+        t_lbl = QLabel(tr("Transition Speed (Tempo)"))
         t_top.addWidget(t_lbl)
         t_top.addStretch()
         self.spin_tempo = QSpinBox()
@@ -102,8 +104,12 @@ class TimingControlsWidget(QFrame):
         layout.addWidget(self.slider_tempo)
 
         t_desc = QLabel(
-            f"Controla a rapidez com que a cor atinge o próximo estado (faixa típica AWCC: "
-            f"{AWCC_MIN_TEMPO}–{AWCC_MAX_TEMPO} / 0x64–0xFA; padrão {DEFAULT_TEMPO}). Maior = transição mais ágil."
+            tr(
+                "Controls how quickly a color reaches its next state (typical AWCC range: {min_t}–{max_t} / 0x64–0xFA; default {def_t}). Higher = snappier transition.",
+                min_t=AWCC_MIN_TEMPO,
+                max_t=AWCC_MAX_TEMPO,
+                def_t=DEFAULT_TEMPO,
+            )
         )
         t_desc.setObjectName("MutedLabel")
         t_desc.setWordWrap(True)

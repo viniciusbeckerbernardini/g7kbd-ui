@@ -52,7 +52,7 @@ def _run_internal_pkexec_helper(helper_args: list[str]) -> int:
 def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog=__app_name__,
-        description="Interface gráfica completa para controle RGB de teclados Dell G-Series (g7kbd).",
+        description="Complete desktop GUI for Dell G-Series 4-zone RGB keyboards (g7kbd).",
     )
     p.add_argument(
         "--version",
@@ -63,23 +63,29 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "-d",
         "--device",
         default=None,
-        help="Caminho manual do dispositivo /dev/hidrawN (padrão: autodetectar).",
+        help="Manual /dev/hidrawN device path (default: auto-detect).",
     )
     p.add_argument(
         "-v",
         "--verbose",
         action="store_true",
-        help="Ativa modo verbose (-v) exibindo pacotes HID enviados/recebidos.",
+        help="Enable verbose mode (-v) printing sent and received HID packets.",
     )
     p.add_argument(
         "--dry-run",
         action="store_true",
-        help="Ativa modo --dry-run (imprime pacotes sem enviar ao hardware).",
+        help="Enable --dry-run mode (build and print packets without writing to USB hardware).",
     )
     p.add_argument(
         "--dev-mock",
         action="store_true",
-        help="Modo de desenvolvimento para testar a interface sem controlador físico conectado.",
+        help="Development simulation mode to test the full UI without physical hardware connected.",
+    )
+    p.add_argument(
+        "--lang",
+        choices=["auto", "en", "pt_BR", "es"],
+        default=None,
+        help="Override interface language for this session (auto, en, pt_BR, es).",
     )
     return p
 
@@ -116,6 +122,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     # Allow standard Qt CLI flags to pass through if needed
     args, qt_extra = parser.parse_known_args(effective_argv)
+
+    if args.lang:
+        from g7kbd_ui.i18n import get_i18n
+
+        get_i18n().set_runtime_override(args.lang)
 
     from PyQt6.QtWidgets import QApplication
 

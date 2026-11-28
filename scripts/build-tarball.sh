@@ -58,4 +58,4 @@ ln -sf "bin/g7kbd-ui" "$STAGE_DIR/g7kbd-ui"
 
 tar --owner=0 --group=0 -C "$ROOT_DIR/build/portable" -czf "$OUT_TAR" "$BUNDLE_NAME"
 SIZE_HUMAN="$(du -h "$OUT_TAR" | awk '{print $1}')"
-echo "Tarball universal gerado com sucesso: $OUT_TAR ($SIZE_HUMAN)"
+echo "Universal tarball successfully created: $OUT_TAR ($SIZE_HUMAN)"

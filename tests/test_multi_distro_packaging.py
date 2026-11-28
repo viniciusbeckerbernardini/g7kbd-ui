@@ -38,7 +38,8 @@ def test_frozen_resolve_executable_falls_back_to_embedded_cli(monkeypatch, tmp_p
     argv, display, is_bundled = runner.resolve_executable()
     assert argv == [str(fake_bin), "--internal-g7kbd-cli"]
     assert is_bundled is True
-    assert "embutido" in (display or "")
+    from g7kbd_ui.i18n import tr
+    assert tr("embedded g7kbd") in (display or "")
 
 
 def test_frozen_resolve_helper_argv_supports_standalone_and_appimage(monkeypatch, tmp_path: Path) -> None:

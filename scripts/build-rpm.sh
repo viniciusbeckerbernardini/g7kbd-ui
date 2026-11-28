@@ -7,8 +7,8 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 if ! command -v rpmbuild >/dev/null 2>&1; then
-    echo "Aviso: 'rpmbuild' não encontrado neste sistema." >&2
-    echo "Para gerar pacotes .rpm localmente:" >&2
+    echo "Warning: 'rpmbuild' not found on this system." >&2
+    echo "To build .rpm packages locally:" >&2
     echo "  - Debian/Ubuntu: sudo apt install rpm" >&2
     echo "  - Fedora/RHEL:   sudo dnf install rpm-build" >&2
     echo "  - openSUSE:      sudo zypper install rpm-build" >&2
@@ -47,5 +47,5 @@ rpmbuild \
     -bb "$RPM_TOPDIR/SPECS/g7kbd-ui.spec"
 
 find "$RPM_TOPDIR/RPMS" -name "*.rpm" -exec cp -f {} "$OUT_DIR/" \;
-echo "Pacote(s) .rpm copiado(s) para $OUT_DIR:"
+echo ".rpm package(s) copied to $OUT_DIR:"
 ls -lh "$OUT_DIR"/*.rpm

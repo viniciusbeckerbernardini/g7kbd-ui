@@ -277,13 +277,13 @@ def main() -> int:
 
     dpkg_deb = shutil.which("dpkg-deb")
     if dpkg_deb and os.environ.get("G7KBD_FORCE_PURE_DEB") != "1":
-        print("Construindo pacote .deb via dpkg-deb...")
+        print("Building .deb package via dpkg-deb...")
         if build_with_dpkg_deb(dpkg_deb, deb_path):
-            print(f"Pacote Debian 13 (.deb) gerado com sucesso em: {deb_path} ({deb_path.stat().st_size} bytes)")
+            print(f"Debian (.deb) package successfully created at: {deb_path} ({deb_path.stat().st_size} bytes)")
             return 0
 
     build_pure_python_deb(deb_path)
-    print(f"Pacote Debian 13 (.deb) gerado com sucesso em: {deb_path} ({deb_path.stat().st_size} bytes)")
+    print(f"Debian (.deb) package successfully created at: {deb_path} ({deb_path.stat().st_size} bytes)")
     return 0
 
 
