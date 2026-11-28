@@ -1,0 +1,56 @@
+# Maintainer: Vinícius Becker Bernardini <26171275+viniciusbeckerbernardini@users.noreply.github.com>
+pkgname=g7kbd-ui
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Graphical RGB keyboard command center and CLI for Dell G-Series laptops (AW-ELC 187c:0550/0551)"
+arch=('any')
+url="https://github.com/viniciusbeckerbernardini/g7kbd-ui"
+license=('AGPL-3.0-or-later')
+depends=('python' 'python-pyqt6' 'qt6-svg' 'polkit' 'systemd')
+provides=('g7kbd')
+conflicts=('g7kbd')
+backup=('etc/g7kbd.conf')
+install=g7kbd-ui.install
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+    cd "${srcdir}/${pkgname}-${pkgver}"
+
+    install -d "${pkgdir}/usr/bin" \
+               "${pkgdir}/usr/lib/g7kbd-ui" \
+               "${pkgdir}/usr/share/g7kbd-ui" \
+               "${pkgdir}/usr/share/applications" \
+               "${pkgdir}/usr/share/icons/hicolor/scalable/apps" \
+               "${pkgdir}/usr/share/polkit-1/actions" \
+               "${pkgdir}/usr/share/metainfo" \
+               "${pkgdir}/usr/share/licenses/${pkgname}" \
+               "${pkgdir}/usr/lib/udev/rules.d" \
+               "${pkgdir}/usr/lib/udev/hwdb.d" \
+               "${pkgdir}/usr/lib/systemd/system" \
+               "${pkgdir}/etc"
+
+    cp -a g7kbd_ui "${pkgdir}/usr/share/g7kbd-ui/g7kbd_ui"
+    find "${pkgdir}/usr/share/g7kbd-ui" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
+    install -m755 g7kbd.py "${pkgdir}/usr/share/g7kbd-ui/g7kbd.py"
+
+    install -m755 g7kbd-ui "${pkgdir}/usr/bin/g7kbd-ui"
+    install -m755 g7kbd.py "${pkgdir}/usr/bin/g7kbd"
+    install -m755 g7kbd-hotkeyd.py "${pkgdir}/usr/bin/g7kbd-hotkeyd"
+    install -m755 g7kbd_ui/helpers/pkexec_helper.py "${pkgdir}/usr/lib/g7kbd-ui/g7kbd-ui-pkexec-helper"
+
+    install -m644 g7kbd.conf "${pkgdir}/etc/g7kbd.conf"
+    install -m644 60-dellg7-keyboard-lights.rules "${pkgdir}/usr/lib/udev/rules.d/60-dellg7-keyboard-lights.rules"
+    install -m644 61-g7kbd-hotkey.hwdb "${pkgdir}/usr/lib/udev/hwdb.d/61-g7kbd-hotkey.hwdb"
+
+    for unit in g7kbd.service g7kbd-resume.service g7kbd-hotkey.service; do
+        sed 's|/usr/local/bin/|/usr/bin/|g' "systemd/${unit}" > "${pkgdir}/usr/lib/systemd/system/${unit}"
+        chmod 644 "${pkgdir}/usr/lib/systemd/system/${unit}"
+    done
+
+    install -m644 data/g7kbd-ui.desktop "${pkgdir}/usr/share/applications/g7kbd-ui.desktop"
+    install -m644 data/g7kbd-ui.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/g7kbd-ui.svg"
+    install -m644 data/com.github.viniciusbeckerbernardini.g7kbd_ui.policy "${pkgdir}/usr/share/polkit-1/actions/com.github.viniciusbeckerbernardini.g7kbd_ui.policy"
+    install -m644 data/com.github.viniciusbeckerbernardini.g7kbd_ui.metainfo.xml "${pkgdir}/usr/share/metainfo/com.github.viniciusbeckerbernardini.g7kbd_ui.metainfo.xml"
+    install -m644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

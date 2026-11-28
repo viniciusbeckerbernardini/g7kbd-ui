@@ -1,6 +1,6 @@
 # g7kbd-ui — Central Gráfica de Controle RGB para Teclados Dell G-Series no Linux
 
-Aplicativo desktop nativo em **Qt 6 (PyQt6)** com integração visual para **KDE Plasma** e suporte completo ao **Debian 13 (Trixie)**, construído sobre o projeto [`g7kbd`](https://github.com/ricardodeazambuja/g7kbd) para controlar visualmente todas as funcionalidades de iluminação RGB de 4 zonas dos notebooks Dell G-Series (Dell G7 7590, G5 5590 e modelos equipados com o controlador USB HID Alienware AW-ELC `187c:0550` / `187c:0551`).
+Aplicativo desktop nativo para Linux em **Qt 6 (PyQt6)** com integração visual para **KDE Plasma**, executável standalone/AppImage e empacotamento nativo para as principais distribuições (**Debian/Ubuntu**, **Fedora/RHEL/openSUSE**, **Arch/Manjaro**), construído sobre o projeto [`g7kbd`](https://github.com/ricardodeazambuja/g7kbd) para controlar visualmente todas as funcionalidades de iluminação RGB de 4 zonas dos notebooks Dell G-Series (Dell G7 7590, G5 5590 e modelos equipados com o controlador USB HID Alienware AW-ELC `187c:0550` / `187c:0551`).
 
 Nenhum comando de terminal é necessário para o uso diário — mantendo 100% de compatibilidade com a ferramenta de linha de comando `g7kbd` original, serviços `systemd`, regras `udev` e o atalho `Fn+F10`.
 
@@ -37,26 +37,78 @@ Se aparecer `187c:0550` (ou `187c:0551`) `Alienware Corporation LED controller`,
 
 ---
 
-## Instalação no Debian 13 (Trixie) / KDE Plasma
+## Instalação e Executáveis Multi-Distro
 
-### Opção 1: Pacote Nativo `.deb` (Recomendado para Debian 13)
+O `g7kbd-ui` pode ser usado tanto como **executável portátil autocontido** (sem instalar Python ou PyQt6 no sistema) quanto como **pacote nativo** nas principais distribuições Linux:
 
-Gere e instale o pacote `.deb` (instala `g7kbd`, `g7kbd-ui`, regras `udev`/`hwdb`, unidades `systemd`, política PolicyKit e atalho no menu do KDE Plasma):
+### 1. Executável Standalone ou AppImage (Qualquer Distro Linux)
+
+Roda diretamente em qualquer distribuição Linux moderna (`x86_64`) com Python, PyQt6 e `g7kbd` já embutidos no binário:
+
+```bash
+# Gerar o executável ELF único e o AppImage portátil:
+./scripts/build-binary.sh
+./scripts/build-appimage.sh
+
+# Executar diretamente (sem precisar instalar PyQt6 no sistema):
+./dist/g7kbd-ui-linux-x86_64
+# ou via AppImage:
+./dist/G7_RGB_Command_Center-1.0.0-x86_64.AppImage
+```
+
+> **Nota sobre permissões USB**: para controlar o teclado sem `root` em um sistema onde o `g7kbd` ainda não foi instalado, instale o pacote da sua distro ou o **Tarball Universal** abaixo para configurar a regra `udev` (`187c:0550`/`187c:0551`).
+
+### 2. Tarball Universal Multi-Distro (`.tar.gz` — Gentoo, Void, Slackware, Solus, etc.)
+
+Inclui o executável standalone compilado + `g7kbd` + regras `udev`/`hwdb` + serviços `systemd` + PolicyKit, sem depender de pacotes Python/Qt da distribuição:
+
+```bash
+./scripts/build-tarball.sh
+tar -xzf dist/g7kbd-ui-1.0.0-linux-x86_64.tar.gz
+sudo ./g7kbd-ui-1.0.0-linux-x86_64/install.sh
+```
+
+### 3. Debian 13 (Trixie), Ubuntu, Linux Mint, Pop!_OS (`.deb`)
 
 ```bash
 ./scripts/build-deb.sh
 sudo apt install ./dist/g7kbd-ui_1.0.0-1_all.deb
 ```
 
-*(Alternativamente, em sistemas com `debhelper`/`dpkg-dev` instalados, também é possível executar `dpkg-buildpackage -us -uc -b` diretamente.)*
-
-### Opção 2: Script de Instalação Direta (`install.sh`)
-
-Instale as dependências do Qt 6 no Debian 13 e execute o instalador:
+### 4. Fedora, RHEL, Rocky, AlmaLinux e openSUSE (`.rpm`)
 
 ```bash
-sudo apt update
-sudo apt install python3 python3-pyqt6 python3-pyqt6.qtsvg pkexec
+# Requer rpm-build (Fedora: sudo dnf install rpm-build | Debian: sudo apt install rpm)
+./scripts/build-rpm.sh
+
+# Fedora / RHEL / Rocky / AlmaLinux:
+sudo dnf install ./dist/g7kbd-ui-1.0.0-1*.noarch.rpm
+
+# openSUSE Tumbleweed / Leap:
+sudo zypper install ./dist/g7kbd-ui-1.0.0-1*.noarch.rpm
+```
+
+### 5. Arch Linux, Manjaro, EndeavourOS, CachyOS (`PKGBUILD` / Pacman)
+
+```bash
+./scripts/build-arch.sh
+sudo pacman -U ./dist/g7kbd-ui-1.0.0-1-any.pkg.tar.*
+```
+
+### 6. Gerar Todos os Pacotes e Executáveis de Uma Vez
+
+```bash
+./scripts/build-all.sh
+```
+
+*(O repositório também inclui pipeline GitHub Actions em [`.github/workflows/build-packages.yml`](.github/workflows/build-packages.yml) que compila automaticamente o binário standalone, AppImage, `.tar.gz`, `.deb`, `.rpm` em container Fedora e `.pkg.tar.zst` em container Arch Linux.)*
+
+### 7. Instalação Direta a Partir do Código-Fonte (`install.sh`)
+
+```bash
+# Debian/Ubuntu: sudo apt install python3 python3-pyqt6 python3-pyqt6.qtsvg pkexec
+# Fedora:        sudo dnf install python3 python3-pyqt6 polkit
+# Arch Linux:    sudo pacman -S python python-pyqt6 qt6-svg polkit
 sudo ./install.sh
 ```
 

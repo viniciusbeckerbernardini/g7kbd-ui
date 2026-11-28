@@ -1,0 +1,19 @@
+post_install() {
+    getent group plugdev >/dev/null 2>&1 || groupadd -r plugdev >/dev/null 2>&1 || true
+    udevadm control --reload-rules >/dev/null 2>&1 || true
+    systemd-hwdb update >/dev/null 2>&1 || true
+    udevadm trigger >/dev/null 2>&1 || true
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    echo "==> Enable persistent RGB keyboard services with:"
+    echo "    sudo systemctl enable --now g7kbd.service g7kbd-resume.service g7kbd-hotkey.service"
+}
+
+post_upgrade() {
+    udevadm control --reload-rules >/dev/null 2>&1 || true
+    systemd-hwdb update >/dev/null 2>&1 || true
+    systemctl daemon-reload >/dev/null 2>&1 || true
+}
+
+pre_remove() {
+    systemctl disable --now g7kbd.service g7kbd-resume.service g7kbd-hotkey.service >/dev/null 2>&1 || true
+}

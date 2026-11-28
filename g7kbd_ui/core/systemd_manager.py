@@ -46,6 +46,12 @@ class SystemdManager:
             if cand.is_file() and os.access(cand, os.X_OK):
                 return [str(cand)]
 
+        if getattr(sys, "frozen", False):
+            appimage = os.environ.get("APPIMAGE")
+            if appimage and Path(appimage).is_file():
+                return [os.path.abspath(appimage), "--appimage-extract-and-run", "--internal-pkexec-helper"]
+            return [os.path.abspath(sys.executable), "--internal-pkexec-helper"]
+
         local_helper = Path(__file__).resolve().parents[1] / "helpers" / "pkexec_helper.py"
         return [sys.executable, str(local_helper)]
 
@@ -83,12 +89,18 @@ class SystemdManager:
         return None
 
     def read_hotkey_dim_levels(self) -> tuple[int, ...]:
-        """Read `DIM_LEVELS = (...)` from the installed hotkey daemon or local repo copy."""
+        """Read `DIM_LEVELS = (...)` from the installed hotkey daemon or local/bundled copy."""
         target = self.find_hotkey_daemon_path()
         if target is None:
-            repo_copy = Path(__file__).resolve().parents[2] / "g7kbd-hotkeyd.py"
-            if repo_copy.is_file():
-                target = repo_copy
+            meipass = getattr(sys, "_MEIPASS", None)
+            candidates = []
+            if meipass:
+                candidates.append(Path(meipass) / "g7kbd-hotkeyd.py")
+            candidates.append(Path(__file__).resolve().parents[2] / "g7kbd-hotkeyd.py")
+            for cand in candidates:
+                if cand.is_file():
+                    target = cand
+                    break
         if target is None:
             return DEFAULT_HOTKEY_DIM_LEVELS
 

@@ -4,17 +4,49 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import os
 import sys
 from pathlib import Path
 
-from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import QApplication
-
 from g7kbd_ui import __app_name__, __desktop_id__, __display_name__, __version__
-from g7kbd_ui.core.controller import AppController
-from g7kbd_ui.ui.main_window import MainWindow
-from g7kbd_ui.ui.theme import apply_dark_hardware_theme
+
+
+def _bundle_root() -> Path:
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        return Path(meipass)
+    return Path(__file__).resolve().parents[1]
+
+
+def _run_internal_g7kbd_cli(cli_args: list[str]) -> int:
+    """Execute bundled `g7kbd.py` without spawning Qt or requiring system Python."""
+    candidates = [
+        _bundle_root() / "g7kbd.py",
+        Path(__file__).resolve().parents[1] / "g7kbd.py",
+        Path("/usr/share/g7kbd-ui/g7kbd.py"),
+        Path("/usr/lib/g7kbd-ui/g7kbd.py"),
+    ]
+    for script in candidates:
+        if script.is_file():
+            spec = importlib.util.spec_from_file_location("g7kbd_bundled", script)
+            if spec and spec.loader:
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                try:
+                    rc = mod.main(cli_args)
+                    return int(rc) if rc is not None else 0
+                except SystemExit as exc:
+                    return int(exc.code) if isinstance(exc.code, int) else (1 if exc.code else 0)
+    print("g7kbd-ui: bundled g7kbd.py not found", file=sys.stderr)
+    return 127
+
+
+def _run_internal_pkexec_helper(helper_args: list[str]) -> int:
+    """Execute PolicyKit privileged helper directly without importing PyQt6."""
+    from g7kbd_ui.helpers.pkexec_helper import main as helper_main
+
+    return int(helper_main(helper_args))
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -52,13 +84,22 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return p
 
 
-def _resolve_app_icon() -> QIcon | None:
-    repo_svg = Path(__file__).resolve().parents[1] / "data" / "g7kbd-ui.svg"
-    candidates = [
-        repo_svg,
-        Path("/usr/share/icons/hicolor/scalable/apps/g7kbd-ui.svg"),
-        Path("/usr/local/share/icons/hicolor/scalable/apps/g7kbd-ui.svg"),
+def _resolve_app_icon():
+    from PyQt6.QtGui import QIcon
+
+    candidates: list[Path] = [
+        _bundle_root() / "data" / "g7kbd-ui.svg",
+        Path(__file__).resolve().parents[1] / "data" / "g7kbd-ui.svg",
     ]
+    appdir = os.environ.get("APPDIR")
+    if appdir:
+        candidates.append(Path(appdir) / "usr/share/icons/hicolor/scalable/apps/g7kbd-ui.svg")
+    candidates.extend(
+        [
+            Path("/usr/share/icons/hicolor/scalable/apps/g7kbd-ui.svg"),
+            Path("/usr/local/share/icons/hicolor/scalable/apps/g7kbd-ui.svg"),
+        ]
+    )
     for path in candidates:
         if path.is_file():
             return QIcon(str(path))
@@ -66,9 +107,21 @@ def _resolve_app_icon() -> QIcon | None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    effective_argv = list(sys.argv[1:] if argv is None else argv)
+    if effective_argv and effective_argv[0] == "--internal-g7kbd-cli":
+        return _run_internal_g7kbd_cli(effective_argv[1:])
+    if effective_argv and effective_argv[0] == "--internal-pkexec-helper":
+        return _run_internal_pkexec_helper(effective_argv[1:])
+
     parser = build_arg_parser()
     # Allow standard Qt CLI flags to pass through if needed
-    args, qt_extra = parser.parse_known_args(argv)
+    args, qt_extra = parser.parse_known_args(effective_argv)
+
+    from PyQt6.QtWidgets import QApplication
+
+    from g7kbd_ui.core.controller import AppController
+    from g7kbd_ui.ui.main_window import MainWindow
+    from g7kbd_ui.ui.theme import apply_dark_hardware_theme
 
     env_mock = os.environ.get("G7KBD_UI_DEV_MOCK") == "1"
 

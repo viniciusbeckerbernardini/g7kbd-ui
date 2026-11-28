@@ -50,8 +50,12 @@ if [ "$CLI_ONLY" -eq 0 ]; then
     install -m 644 data/com.github.viniciusbeckerbernardini.g7kbd_ui.metainfo.xml /usr/share/metainfo/
 fi
 
+if ! getent group plugdev >/dev/null 2>&1; then
+    groupadd -r plugdev 2>/dev/null || true
+fi
+
 udevadm control --reload-rules
-systemd-hwdb update
+systemd-hwdb update 2>/dev/null || udevadm hwdb --update 2>/dev/null || true
 udevadm trigger
 systemctl daemon-reload
 systemctl enable g7kbd.service g7kbd-resume.service g7kbd-hotkey.service
@@ -60,4 +64,4 @@ systemctl start g7kbd.service g7kbd-hotkey.service || true
 echo
 echo "Installed g7kbd CLI and g7kbd-ui graphical interface."
 echo "- Launch GUI from KDE/desktop menu ('G7 RGB Command Center') or run: g7kbd-ui"
-echo "- Ad-hoc CLI control (no root needed): g7kbd solid ff6600"
+echo "- Ad-hoc CLI control (no root needed): g7kbd solid:ff6600"

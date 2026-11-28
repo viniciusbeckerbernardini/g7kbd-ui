@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Build Arch Linux / Manjaro / EndeavourOS package (uses makepkg when available, or cross-distro .pkg.tar.xz builder)
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+VERSION="$(python3 -c "import tomllib, pathlib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")"
+OUT_DIR="$ROOT_DIR/dist"
+WORK_DIR="$ROOT_DIR/build/arch"
+SRC_PREFIX="g7kbd-ui-${VERSION}"
+
+rm -rf "$WORK_DIR"
+mkdir -p "$WORK_DIR/$SRC_PREFIX" "$OUT_DIR"
+
+cp -a \
+    LICENSE README.md pyproject.toml g7kbd.conf \
+    60-dellg7-keyboard-lights.rules 61-g7kbd-hotkey.hwdb \
+    g7kbd.py g7kbd-hotkeyd.py g7kbd-ui \
+    g7kbd_ui data docs systemd \
+    "$WORK_DIR/$SRC_PREFIX/"
+find "$WORK_DIR/$SRC_PREFIX" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
+
+tar -C "$WORK_DIR" -czf "$WORK_DIR/${SRC_PREFIX}.tar.gz" "$SRC_PREFIX"
+rm -rf "$WORK_DIR/$SRC_PREFIX"
+
+cp "$ROOT_DIR/packaging/arch/PKGBUILD" "$WORK_DIR/PKGBUILD"
+cp "$ROOT_DIR/packaging/arch/g7kbd-ui.install" "$WORK_DIR/g7kbd-ui.install"
+
+if command -v makepkg >/dev/null 2>&1 && [[ "$(id -u)" -ne 0 ]]; then
+    echo "Construindo pacote Arch Linux via makepkg..."
+    (cd "$WORK_DIR" && makepkg -f --nodeps)
+    find "$WORK_DIR" -maxdepth 1 -name "g7kbd-ui-*.pkg.tar.*" -exec cp -f {} "$OUT_DIR/" \;
+    echo "Pacote Arch gerado em $OUT_DIR:"
+    ls -lh "$OUT_DIR"/g7kbd-ui-*.pkg.tar.*
+    exit 0
+fi
+
+echo "makepkg indisponível; gerando pacote Pacman (.pkg.tar.xz) cross-distro..."
+OUT_PKG="$OUT_DIR/g7kbd-ui-${VERSION}-1-any.pkg.tar.xz"
+
+python3 - "$ROOT_DIR" "$OUT_PKG" "$VERSION" <<'PY'
+import io
+import os
+import shutil
+import tarfile
+import tempfile
+import time
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+out_pkg = Path(sys.argv[2])
+version = sys.argv[3]
+now = int(time.time())
+
+with tempfile.TemporaryDirectory() as tmp:
+    pkgdir = Path(tmp) / "pkg"
+    (pkgdir / "usr/bin").mkdir(parents=True)
+    (pkgdir / "usr/lib/g7kbd-ui").mkdir(parents=True)
+    (pkgdir / "usr/share/g7kbd-ui").mkdir(parents=True)
+    (pkgdir / "usr/share/applications").mkdir(parents=True)
+    (pkgdir / "usr/share/icons/hicolor/scalable/apps").mkdir(parents=True)
+    (pkgdir / "usr/share/polkit-1/actions").mkdir(parents=True)
+    (pkgdir / "usr/share/metainfo").mkdir(parents=True)
+    (pkgdir / "usr/share/licenses/g7kbd-ui").mkdir(parents=True)
+    (pkgdir / "usr/lib/udev/rules.d").mkdir(parents=True)
+    (pkgdir / "usr/lib/udev/hwdb.d").mkdir(parents=True)
+    (pkgdir / "usr/lib/systemd/system").mkdir(parents=True)
+    (pkgdir / "etc").mkdir(parents=True)
+
+    shutil.copytree(
+        root / "g7kbd_ui",
+        pkgdir / "usr/share/g7kbd-ui/g7kbd_ui",
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+    )
+    shutil.copy2(root / "g7kbd.py", pkgdir / "usr/share/g7kbd-ui/g7kbd.py")
+    shutil.copy2(root / "g7kbd-ui", pkgdir / "usr/bin/g7kbd-ui")
+    shutil.copy2(root / "g7kbd.py", pkgdir / "usr/bin/g7kbd")
+    shutil.copy2(root / "g7kbd-hotkeyd.py", pkgdir / "usr/bin/g7kbd-hotkeyd")
+    shutil.copy2(
+        root / "g7kbd_ui/helpers/pkexec_helper.py",
+        pkgdir / "usr/lib/g7kbd-ui/g7kbd-ui-pkexec-helper",
+    )
+
+    shutil.copy2(root / "g7kbd.conf", pkgdir / "etc/g7kbd.conf")
+    shutil.copy2(
+        root / "60-dellg7-keyboard-lights.rules",
+        pkgdir / "usr/lib/udev/rules.d/60-dellg7-keyboard-lights.rules",
+    )
+    shutil.copy2(
+        root / "61-g7kbd-hotkey.hwdb",
+        pkgdir / "usr/lib/udev/hwdb.d/61-g7kbd-hotkey.hwdb",
+    )
+
+    for unit in ("g7kbd.service", "g7kbd-resume.service", "g7kbd-hotkey.service"):
+        txt = (root / "systemd" / unit).read_text(encoding="utf-8").replace("/usr/local/bin/", "/usr/bin/")
+        (pkgdir / "usr/lib/systemd/system" / unit).write_text(txt, encoding="utf-8")
+
+    shutil.copy2(root / "data/g7kbd-ui.desktop", pkgdir / "usr/share/applications/g7kbd-ui.desktop")
+    shutil.copy2(root / "data/g7kbd-ui.svg", pkgdir / "usr/share/icons/hicolor/scalable/apps/g7kbd-ui.svg")
+    shutil.copy2(
+        root / "data/com.github.viniciusbeckerbernardini.g7kbd_ui.policy",
+        pkgdir / "usr/share/polkit-1/actions/com.github.viniciusbeckerbernardini.g7kbd_ui.policy",
+    )
+    shutil.copy2(
+        root / "data/com.github.viniciusbeckerbernardini.g7kbd_ui.metainfo.xml",
+        pkgdir / "usr/share/metainfo/com.github.viniciusbeckerbernardini.g7kbd_ui.metainfo.xml",
+    )
+    shutil.copy2(root / "LICENSE", pkgdir / "usr/share/licenses/g7kbd-ui/LICENSE")
+
+    exec_rels = {
+        "usr/bin/g7kbd-ui",
+        "usr/bin/g7kbd",
+        "usr/bin/g7kbd-hotkeyd",
+        "usr/lib/g7kbd-ui/g7kbd-ui-pkexec-helper",
+        "usr/share/g7kbd-ui/g7kbd.py",
+    }
+
+    total_size = sum(f.stat().st_size for f in pkgdir.rglob("*") if f.is_file())
+    pkginfo = "\n".join(
+        [
+            "# Generated by g7kbd-ui build-arch.sh",
+            f"pkgname = g7kbd-ui",
+            f"pkgbase = g7kbd-ui",
+            f"pkgver = {version}-1",
+            "pkgdesc = Graphical RGB keyboard command center and CLI for Dell G-Series laptops (AW-ELC 187c:0550/0551)",
+            "url = https://github.com/viniciusbeckerbernardini/g7kbd-ui",
+            f"builddate = {now}",
+            "packager = Vinícius Becker Bernardini <26171275+viniciusbeckerbernardini@users.noreply.github.com>",
+            f"size = {total_size}",
+            "arch = any",
+            "license = AGPL-3.0-or-later",
+            "replaces = g7kbd",
+            "conflict = g7kbd",
+            "provides = g7kbd",
+            "backup = etc/g7kbd.conf",
+            "depend = python",
+            "depend = python-pyqt6",
+            "depend = qt6-svg",
+            "depend = polkit",
+            "depend = systemd",
+            "",
+        ]
+    ).encode("utf-8")
+
+    install_bytes = (root / "packaging/arch/g7kbd-ui.install").read_bytes()
+
+    with tarfile.open(out_pkg, "w:xz", format=tarfile.PAX_FORMAT) as tf:
+        for meta_name, meta_bytes in ((".PKGINFO", pkginfo), (".INSTALL", install_bytes)):
+            ti = tarfile.TarInfo(meta_name)
+            ti.size = len(meta_bytes)
+            ti.mtime = now
+            ti.mode = 0o644
+            ti.uid = 0
+            ti.gid = 0
+            ti.uname = "root"
+            ti.gname = "root"
+            tf.addfile(ti, io.BytesIO(meta_bytes))
+
+        all_paths = sorted(pkgdir.rglob("*"), key=lambda p: p.relative_to(pkgdir).as_posix())
+        for item in all_paths:
+            rel = item.relative_to(pkgdir).as_posix()
+            if item.is_dir():
+                ti = tarfile.TarInfo(rel + "/")
+                ti.type = tarfile.DIRTYPE
+                ti.mode = 0o755
+                ti.mtime = now
+                ti.uid = 0
+                ti.gid = 0
+                ti.uname = "root"
+                ti.gname = "root"
+                tf.addfile(ti)
+            elif item.is_file():
+                data = item.read_bytes()
+                ti = tarfile.TarInfo(rel)
+                ti.size = len(data)
+                ti.mode = 0o755 if rel in exec_rels else 0o644
+                ti.mtime = now
+                ti.uid = 0
+                ti.gid = 0
+                ti.uname = "root"
+                ti.gname = "root"
+                tf.addfile(ti, io.BytesIO(data))
+
+print(f"Pacote Arch Linux gerado com sucesso: {out_pkg} ({out_pkg.stat().st_size} bytes)")
+PY

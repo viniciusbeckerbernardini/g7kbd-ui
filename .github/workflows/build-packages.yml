@@ -1,0 +1,114 @@
+name: Build & Package Multi-Distro
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Pytest Suite (Qt6 Offscreen)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt6 & Python test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtsvg python3-pytest python3-pytest-qt libegl1 libxkbcommon0
+      - name: Run test suite
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: pytest -v
+
+  build-universal-and-deb:
+    name: Standalone Binary, AppImage, Tarball & Debian (.deb)
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-venv python3-pip dpkg-dev file curl libxcb-cursor0 libegl1 libxkbcommon-x11-0
+      - name: Build standalone ELF binary, AppImage, Universal tarball, and .deb
+        run: |
+          ./scripts/build-binary.sh
+          ./scripts/build-appimage.sh
+          ./scripts/build-tarball.sh
+          ./scripts/build-deb.sh
+      - name: Smoke test standalone executable
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          ./dist/g7kbd-ui-linux-x86_64 --version
+          ./dist/g7kbd-ui-linux-x86_64 --internal-g7kbd-cli --dry-run set solid:ff6600
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-universal-deb
+          path: |
+            dist/g7kbd-ui-linux-*
+            dist/*.AppImage
+            dist/*.tar.gz
+            dist/*.deb
+
+  build-rpm:
+    name: Fedora / RHEL / openSUSE (.rpm)
+    needs: test
+    runs-on: ubuntu-24.04
+    container:
+      image: fedora:41
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install rpm-build
+        run: dnf install -y rpm-build python3 tar gzip findutils
+      - name: Build native RPM
+        run: ./scripts/build-rpm.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-rpm
+          path: dist/*.rpm
+
+  build-arch:
+    name: Arch Linux / Manjaro (.pkg.tar.zst)
+    needs: test
+    runs-on: ubuntu-24.04
+    container:
+      image: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Arch package via makepkg
+        run: |
+          pacman -Sy --noconfirm python zstd
+          useradd -m builder
+          chown -R builder:builder .
+          su builder -c "./scripts/build-arch.sh"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-arch
+          path: dist/*.pkg.tar.*
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-universal-and-deb, build-rpm, build-arch]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-Input
+          merge-multiple: true
+      - name: Generate SHA256SUMS
+        run: |
+          cd release-Input
+          sha256sum * | tee SHA256SUMS
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-Input/*

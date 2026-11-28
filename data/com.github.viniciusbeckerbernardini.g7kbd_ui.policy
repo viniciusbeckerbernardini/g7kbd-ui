@@ -34,4 +34,18 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/g7kbd-ui-pkexec-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.allow_gui">false</annotate>
   </action>
+
+  <action id="com.github.viniciusbeckerbernardini.g7kbd_ui.manage_usrlib">
+    <description>Manage persistent Dell G-Series keyboard backlight settings (usr/lib install)</description>
+    <description xml:lang="pt_BR">Gerenciar configurações persistentes do teclado RGB Dell G-Series (instalação usr/lib)</description>
+    <message>Authentication is required to update /etc/g7kbd.conf, Fn+F10 hotkey levels, or g7kbd systemd services.</message>
+    <message xml:lang="pt_BR">Autenticação necessária para atualizar /etc/g7kbd.conf, os níveis do atalho Fn+F10 ou os serviços systemd do g7kbd.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/g7kbd-ui/g7kbd-ui-pkexec-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">false</annotate>
+  </action>
 </policyconfig>

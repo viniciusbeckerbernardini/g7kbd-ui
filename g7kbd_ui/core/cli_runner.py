@@ -58,11 +58,17 @@ class G7KbdRunner:
             if cand and os.path.isfile(cand) and os.access(cand, os.X_OK):
                 return [cand], cand, False
 
+        # In a frozen standalone executable (PyInstaller / AppImage), dispatch to bundled g7kbd.py directly
+        if getattr(sys, "frozen", False):
+            exe = os.path.abspath(sys.executable)
+            return [exe, "--internal-g7kbd-cli"], f"{exe} (g7kbd embutido)", True
+
         # Fallback to bundled/repository g7kbd.py
         repo_root = Path(__file__).resolve().parents[2]
         bundled_candidates = [
             repo_root / "g7kbd.py",
             Path("/usr/share/g7kbd-ui/g7kbd.py"),
+            Path("/usr/local/share/g7kbd-ui/g7kbd.py"),
             Path("/usr/lib/g7kbd-ui/g7kbd.py"),
         ]
         for script in bundled_candidates:

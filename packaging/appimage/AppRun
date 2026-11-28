@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
+set -e
+
+HERE="$(dirname "$(readlink -f "$0")")"
+export APPDIR="$HERE"
+export PATH="${HERE}/usr/bin:${PATH}"
+
+exec "${HERE}/usr/bin/g7kbd-ui" "$@"
