@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.github.viniciusbeckerbernardini.g7kbd_ui</id>
+  <name>G7 RGB Command Center</name>
+  <summary>Graphical RGB backlight control for Dell G-Series keyboards</summary>
+  <summary xml:lang="pt_BR">Controle gráfico completo de iluminação RGB para teclados Dell G-Series</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+  <developer id="com.github.viniciusbeckerbernardini">
+    <name>Vinícius Becker Bernardini &amp; Ricardo de Azambuja</name>
+  </developer>
+  <description>
+    <p>
+      Desktop application for controlling the 4-zone RGB keyboard backlight (Alienware AW-ELC
+      187c:0550 / 187c:0551) on Dell G-Series laptops on Linux, built on top of g7kbd.
+    </p>
+  </description>
+  <launchable type="desktop-id">g7kbd-ui.desktop</launchable>
+  <url type="homepage">https://github.com/viniciusbeckerbernardini/g7kbd-ui</url>
+  <provides>
+    <binary>g7kbd-ui</binary>
+    <binary>g7kbd</binary>
+    <modalias>usb:v187Cp0550d*</modalias>
+    <modalias>usb:v187Cp0551d*</modalias>
+  </provides>
+</component>

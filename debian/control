@@ -1,0 +1,29 @@
+Source: g7kbd-ui
+Section: utils
+Priority: optional
+Maintainer: Vinícius Becker Bernardini <vinicius@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), dh-python, python3-all
+Standards-Version: 4.7.0
+Homepage: https://github.com/viniciusbeckerbernardini/g7kbd-ui
+Rules-Requires-Root: no
+
+Package: g7kbd-ui
+Architecture: all
+Depends:
+ ${misc:Depends},
+ python3 (>= 3.11),
+ python3-pyqt6,
+ python3-pyqt6.qtsvg,
+ pkexec | policykit-1,
+ udev,
+ systemd
+Provides: g7kbd
+Description: Graphical RGB keyboard backlight controller for Dell G-Series laptops
+ g7kbd-ui (G7 RGB Command Center) provides a complete native Qt6 / KDE Plasma
+ desktop interface for controlling the 4-zone RGB keyboard backlight on Dell
+ G-Series laptops (Dell G7 7590, G5 5590, and compatible Alienware AW-ELC
+ 187c:0550 / 187c:0551 USB HID controllers).
+ .
+ Includes the upstream g7kbd CLI, Fn+F10 brightness-cycle daemon, udev rules
+ for unprivileged user access, systemd boot/resume persistence services, and
+ PolicyKit integration.

@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Launcher script for g7kbd-ui."""
+
+import sys
+from pathlib import Path
+
+# Support both running directly from repository and from /usr/share/g7kbd-ui
+for candidate in (
+    Path(__file__).resolve().parent,
+    Path("/usr/share/g7kbd-ui"),
+    Path("/usr/local/share/g7kbd-ui"),
+):
+    if (candidate / "g7kbd_ui").is_dir() and str(candidate) not in sys.path:
+        sys.path.insert(0, str(candidate))
+
+try:
+    from g7kbd_ui.__main__ import main
+except ModuleNotFoundError as exc:
+    if exc.name and exc.name.startswith("PyQt6"):
+        sys.stderr.write(
+            "Erro: PyQt6 não está instalado no Python do sistema.\n"
+            "No Debian 13, instale com:\n"
+            "  sudo apt install python3-pyqt6 python3-pyqt6.qtsvg pkexec\n"
+        )
+        sys.exit(1)
+    raise
+
+if __name__ == "__main__":
+    sys.exit(main())

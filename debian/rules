@@ -1,0 +1,47 @@
+#!/usr/bin/make -f
+
+export PYBUILD_DISABLE=test
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	true
+
+override_dh_auto_install:
+	set -e; \
+	DEST=$(CURDIR)/debian/g7kbd-ui; \
+	install -d "$$DEST/usr/bin" \
+	           "$$DEST/usr/libexec" \
+	           "$$DEST/usr/share/g7kbd-ui" \
+	           "$$DEST/usr/share/applications" \
+	           "$$DEST/usr/share/icons/hicolor/scalable/apps" \
+	           "$$DEST/usr/share/polkit-1/actions" \
+	           "$$DEST/usr/share/metainfo" \
+	           "$$DEST/usr/lib/udev/rules.d" \
+	           "$$DEST/usr/lib/udev/hwdb.d" \
+	           "$$DEST/usr/lib/systemd/system" \
+	           "$$DEST/etc"; \
+	install -m 755 g7kbd.py "$$DEST/usr/bin/g7kbd"; \
+	install -m 755 g7kbd-hotkeyd.py "$$DEST/usr/bin/g7kbd-hotkeyd"; \
+	install -m 755 g7kbd-ui "$$DEST/usr/bin/g7kbd-ui"; \
+	install -m 755 g7kbd_ui/helpers/pkexec_helper.py "$$DEST/usr/libexec/g7kbd-ui-pkexec-helper"; \
+	cp -r g7kbd_ui "$$DEST/usr/share/g7kbd-ui/g7kbd_ui"; \
+	find "$$DEST/usr/share/g7kbd-ui" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true; \
+	install -m 755 g7kbd.py "$$DEST/usr/share/g7kbd-ui/g7kbd.py"; \
+	install -m 644 g7kbd.conf "$$DEST/etc/g7kbd.conf"; \
+	install -m 644 60-dellg7-keyboard-lights.rules "$$DEST/usr/lib/udev/rules.d/"; \
+	install -m 644 61-g7kbd-hotkey.hwdb "$$DEST/usr/lib/udev/hwdb.d/"; \
+	sed 's|/usr/local/bin/g7kbd|/usr/bin/g7kbd|g' systemd/g7kbd.service > "$$DEST/usr/lib/systemd/system/g7kbd.service"; \
+	install -m 644 systemd/g7kbd-resume.service "$$DEST/usr/lib/systemd/system/g7kbd-resume.service"; \
+	sed -e 's|/usr/local/bin/g7kbd-hotkeyd|/usr/bin/g7kbd-hotkeyd|g' \
+	    -e '/^\[Service\]/a Environment=G7KBD=/usr/bin/g7kbd' \
+	    systemd/g7kbd-hotkey.service > "$$DEST/usr/lib/systemd/system/g7kbd-hotkey.service"; \
+	chmod 644 "$$DEST/usr/lib/systemd/system/"*.service; \
+	install -m 644 data/g7kbd-ui.desktop "$$DEST/usr/share/applications/g7kbd-ui.desktop"; \
+	install -m 644 data/g7kbd-ui.svg "$$DEST/usr/share/icons/hicolor/scalable/apps/g7kbd-ui.svg"; \
+	install -m 644 data/com.github.viniciusbeckerbernardini.g7kbd_ui.policy "$$DEST/usr/share/polkit-1/actions/"; \
+	install -m 644 data/com.github.viniciusbeckerbernardini.g7kbd_ui.metainfo.xml "$$DEST/usr/share/metainfo/"
+
+override_dh_installsystemd:
+	dh_installsystemd --no-start g7kbd.service g7kbd-resume.service g7kbd-hotkey.service || true

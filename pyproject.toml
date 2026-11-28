@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "g7kbd-ui"
+version = "1.0.0"
+description = "Graphical RGB keyboard command center for Dell G-series laptops (g7kbd GUI)"
+readme = "README.md"
+license = { text = "AGPL-3.0-or-later" }
+requires-python = ">=3.11"
+authors = [
+    { name = "Ricardo de Azambuja" },
+    { name = "Vinícius Becker Bernardini" },
+]
+dependencies = [
+    "PyQt6>=6.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-qt>=4.2",
+]
+
+[project.gui-scripts]
+g7kbd-ui = "g7kbd_ui.__main__:main"
+
+[tool.setuptools]
+py-modules = ["g7kbd"]
+
+[tool.setuptools.packages.find]
+include = ["g7kbd_ui*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+qt_api = "pyqt6"

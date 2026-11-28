@@ -1,0 +1,6 @@
+g7kbd-ui (1.0.0-1) trixie; urgency=medium
+
+  * Initial Debian 13 (Trixie) release of g7kbd-ui, bundling the g7kbd CLI,
+    Fn+F10 hotkey daemon, PolicyKit integration, and Qt6 desktop interface.
+
+ -- Vinícius Becker Bernardini <vinicius@users.noreply.github.com>  Sat, 28 Nov 2026 18:30:00 -0300

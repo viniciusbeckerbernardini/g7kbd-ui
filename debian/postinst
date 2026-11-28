@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    udevadm control --reload-rules 2>/dev/null || true
+    systemd-hwdb update 2>/dev/null || true
+    udevadm trigger 2>/dev/null || true
+    systemctl daemon-reload 2>/dev/null || true
+    systemctl enable g7kbd.service g7kbd-resume.service g7kbd-hotkey.service 2>/dev/null || true
+    systemctl start g7kbd.service g7kbd-hotkey.service 2>/dev/null || true
+fi
+
+#DEBHELPER#
+exit 0

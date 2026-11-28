@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=G7 RGB Command Center
+GenericName=RGB Keyboard Controller
+Comment=Configure RGB zones, effects, brightness, presets, and power slots on Dell G-Series keyboards
+Comment[pt_BR]=Configure zonas RGB, efeitos, brilho, presets e slots de energia em teclados Dell G-Series
+Exec=g7kbd-ui
+Icon=g7kbd-ui
+Terminal=false
+Categories=Settings;HardwareSettings;Qt;KDE;
+Keywords=Dell;G7;G5;Alienware;RGB;Keyboard;Backlight;LED;AW-ELC;g7kbd;
+StartupNotify=true
+StartupWMClass=g7kbd-ui
