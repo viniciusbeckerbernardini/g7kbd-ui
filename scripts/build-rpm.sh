@@ -39,7 +39,16 @@ rm -rf "$STAGE_SRC"
 
 cp "$ROOT_DIR/packaging/rpm/g7kbd-ui.spec" "$RPM_TOPDIR/SPECS/g7kbd-ui.spec"
 
+# On non-RPM hosts (Debian/Ubuntu) the RPM database is empty, so BuildRequires
+# can never be satisfied even when python3 is installed: skip the check there.
+RPMBUILD_EXTRA=()
+if ! rpm -q python3 >/dev/null 2>&1; then
+    echo "Note: python3 not registered in the RPM database (non-RPM host); building with --nodeps."
+    RPMBUILD_EXTRA+=(--nodeps)
+fi
+
 rpmbuild \
+    "${RPMBUILD_EXTRA[@]}" \
     --define "_topdir $RPM_TOPDIR" \
     --define "_udevrulesdir /usr/lib/udev/rules.d" \
     --define "_udevhwdbdir /usr/lib/udev/hwdb.d" \
